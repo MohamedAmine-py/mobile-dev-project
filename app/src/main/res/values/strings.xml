@@ -1,3 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : strings.xml
+ Description : Chaînes de caractères françaises de l'application GarageManager.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
 <resources>
     <string name="app_name">GarageManager</string>
+
+    <!-- Titres ActionBar -->
+    <string name="title_login">Connexion</string>
+    <string name="title_home">Tableau de bord</string>
+    <string name="title_client_list">Clients</string>
+    <string name="title_client_detail">Détails du client</string>
+    <string name="title_add_repair">Nouvelle intervention</string>
+    <string name="title_repair_list">Interventions</string>
+    <string name="title_repair_detail">Détails de l\'intervention</string>
+
+    <!-- Splash -->
+    <string name="splash_subtitle">Gestion de garage automobile</string>
+    <string name="cd_garage_logo">Logo GarageManager</string>
+
+    <!-- Connexion -->
+    <string name="login_subtitle">Connectez-vous pour gérer le garage</string>
+    <string name="label_username">Nom d\'utilisateur</string>
+    <string name="hint_username">Entrez votre nom d\'utilisateur</string>
+    <string name="label_password">Mot de passe</string>
+    <string name="hint_password">Entrez votre mot de passe</string>
+    <string name="btn_login">Se connecter</string>
+    <string name="error_empty_username">Veuillez saisir le nom d\'utilisateur</string>
+    <string name="error_empty_password">Veuillez saisir le mot de passe</string>
+    <string name="error_invalid_credentials">Identifiants incorrects</string>
+
+    <!-- Tableau de bord (Home) -->
+    <string name="welcome_user">Bonjour, %1$s</string>
+    <string name="default_username">Utilisateur</string>
+    <string name="home_subtitle">Aperçu des activités du garage</string>
+    <string name="section_statistics">Statistiques des interventions</string>
+    <string name="stat_today">Aujourd\'hui</string>
+    <string name="stat_in_progress">En cours</string>
+    <string name="stat_completed">Terminées</string>
+    <string name="section_navigation">Accès rapide</string>
+    <string name="btn_clients">Clients</string>
+    <string name="btn_repairs">Interventions</string>
+
+    <!-- Menu options Home -->
+    <string name="menu_about">À propos</string>
+    <string name="menu_logout">Déconnexion</string>
+    <string name="about_title">À propos de GarageManager</string>
+    <string name="about_message">GarageManager v1.0\nApplication de gestion de clients, véhicules et interventions mécaniques.\nDéveloppée dans le cadre du module Développement Mobile (EMSI).</string>
+    <string name="dialog_ok">OK</string>
+    <string name="logout_title">Déconnexion</string>
+    <string name="logout_message">Voulez-vous vraiment vous déconnecter ?</string>
+    <string name="dialog_confirm">Confirmer</string>
+    <string name="dialog_cancel">Annuler</string>
+
+    <!-- Écrans en attente -->
+    <string name="placeholder_client_list">Liste des clients (à venir)</string>
+    <string name="placeholder_client_detail">Détails du client (à venir)</string>
+    <string name="placeholder_add_repair">Ajout d\'intervention (à venir)</string>
+    <string name="placeholder_repair_list">Liste des interventions (à venir)</string>
+    <string name="placeholder_repair_detail">Détails de l\'intervention (à venir)</string>
 </resources>

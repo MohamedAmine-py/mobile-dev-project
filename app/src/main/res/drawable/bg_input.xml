@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : bg_input.xml
+ Description : Bordure arrondie pour les champs de saisie EditText.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/surface" />
+    <stroke
+        android:width="1.5dp"
+        android:color="@color/border_gray" />
+    <corners android:radius="8dp" />
+    <padding
+        android:bottom="12dp"
+        android:left="14dp"
+        android:right="14dp"
+        android:top="12dp" />
+</shape>

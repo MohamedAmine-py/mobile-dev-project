@@ -16,5 +16,6 @@ public class RepairDetailActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_repair_detail);
+        setTitle(R.string.title_repair_detail);
     }
 }

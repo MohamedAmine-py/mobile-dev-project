@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : AndroidManifest.xml
+ Description : Configuration du manifeste et déclaration des activités de l'application.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
@@ -14,7 +21,8 @@
 
         <activity
             android:name=".SplashActivity"
-            android:exported="true">
+            android:exported="true"
+            android:label="@string/app_name">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -24,31 +32,38 @@
 
         <activity
             android:name=".LoginActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_login" />
 
         <activity
             android:name=".HomeActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_home" />
 
         <activity
             android:name=".ClientListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_client_list" />
 
         <activity
             android:name=".ClientDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_client_detail" />
 
         <activity
             android:name=".AddRepairActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_add_repair" />
 
         <activity
             android:name=".RepairListActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_repair_list" />
 
         <activity
             android:name=".RepairDetailActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:label="@string/title_repair_detail" />
 
     </application>
 

@@ -1,5 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : colors.xml
+ Description : Palette de couleurs de l'application GarageManager.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
 <resources>
+    <color name="primary">#1B365D</color>
+    <color name="primary_dark">#0F2342</color>
+    <color name="primary_light">#2C5282</color>
+
+    <color name="accent">#F57C00</color>
+    <color name="accent_dark">#E65100</color>
+
+    <color name="background">#F4F6F9</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="border_gray">#D1D5DB</color>
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <color name="text_primary">#1E293B</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_on_primary">#FFFFFF</color>
+    <color name="text_on_accent">#FFFFFF</color>
+
+    <color name="status_today">#1B365D</color>
+    <color name="status_in_progress">#F57C00</color>
+    <color name="status_done">#2E7D32</color>
 </resources>
