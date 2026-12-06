@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : menu_repair_list.xml
+ Description : Menu d'options de l'écran de la liste des interventions.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_new_repair"
+        android:title="@string/btn_new_repair"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_home"
+        android:title="@string/menu_home"
+        app:showAsAction="never" />
+
+</menu>
