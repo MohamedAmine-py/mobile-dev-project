@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : activity_splash.xml
+ Description : Layout de l'écran de démarrage.
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    tools:context=".SplashActivity">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="SplashActivity"
+        android:textSize="20sp" />
+
+</LinearLayout>
