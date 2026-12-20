@@ -24,6 +24,7 @@ public class HomeActivity extends AppCompatActivity {
 
     private static final String TAG = "HomeActivity";
 
+    private DatabaseHelper dbHelper;
     private TextView tvCountToday;
     private TextView tvCountInProgress;
     private TextView tvCountCompleted;
@@ -33,6 +34,8 @@ public class HomeActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_home);
         setTitle(R.string.title_home);
+
+        dbHelper = new DatabaseHelper(this);
 
         TextView tvWelcome = findViewById(R.id.tvWelcome);
         tvCountToday = findViewById(R.id.tvCountToday);
@@ -91,24 +94,16 @@ public class HomeActivity extends AppCompatActivity {
     protected void onDestroy() {
         super.onDestroy();
         Log.d(TAG, "onDestroy appelé");
+        if (dbHelper != null) {
+            dbHelper.close();
+        }
     }
 
     private void updateCounters() {
-        int todayCount = 0;
-        int inProgressCount = 0;
-        int completedCount = 0;
-        String today = DataStore.getTodayDate();
-
-        for (Repair repair : DataStore.repairs) {
-            if (today.equals(repair.getDate())) {
-                todayCount++;
-            }
-            if (DataStore.STATUS_IN_PROGRESS.equals(repair.getStatus())) {
-                inProgressCount++;
-            } else if (DataStore.STATUS_COMPLETED.equals(repair.getStatus())) {
-                completedCount++;
-            }
-        }
+        String today = DatabaseHelper.getTodayDate();
+        int todayCount = dbHelper.countRepairsByDate(today);
+        int inProgressCount = dbHelper.countRepairsByStatus(DatabaseHelper.STATUS_IN_PROGRESS);
+        int completedCount = dbHelper.countRepairsByStatus(DatabaseHelper.STATUS_COMPLETED);
 
         tvCountToday.setText(String.valueOf(todayCount));
         tvCountInProgress.setText(String.valueOf(inProgressCount));

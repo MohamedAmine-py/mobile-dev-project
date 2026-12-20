@@ -13,14 +13,32 @@ import java.util.List;
 
 public class Client {
 
+    private long id;
     private String name;
     private String phone;
     private List<Vehicle> vehicles;
 
-    public Client(String name, String phone, List<Vehicle> vehicles) {
+    public Client(long id, String name, String phone, List<Vehicle> vehicles) {
+        this.id = id;
         this.name = name;
         this.phone = phone;
         this.vehicles = vehicles != null ? vehicles : new ArrayList<>();
+    }
+
+    public Client(String name, String phone, List<Vehicle> vehicles) {
+        this(0L, name, phone, vehicles);
+    }
+
+    public Client(String name, String phone) {
+        this(0L, name, phone, new ArrayList<Vehicle>());
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
     }
 
     public String getName() {

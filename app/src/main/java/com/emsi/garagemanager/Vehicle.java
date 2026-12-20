@@ -11,14 +11,42 @@ import androidx.annotation.NonNull;
 
 public class Vehicle {
 
+    private long id;
+    private long clientId;
     private String brand;
     private String model;
     private String plate;
 
-    public Vehicle(String brand, String model, String plate) {
+    public Vehicle(long id, long clientId, String brand, String model, String plate) {
+        this.id = id;
+        this.clientId = clientId;
         this.brand = brand;
         this.model = model;
         this.plate = plate;
+    }
+
+    public Vehicle(long clientId, String brand, String model, String plate) {
+        this(0L, clientId, brand, model, plate);
+    }
+
+    public Vehicle(String brand, String model, String plate) {
+        this(0L, 0L, brand, model, plate);
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public long getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(long clientId) {
+        this.clientId = clientId;
     }
 
     public String getBrand() {

@@ -26,10 +26,12 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.List;
 import java.util.Locale;
 
 public class AddRepairActivity extends AppCompatActivity {
 
+    private DatabaseHelper dbHelper;
     private Client client;
     private Spinner spinnerVehicle;
     private RadioGroup rgServiceType;
@@ -47,13 +49,20 @@ public class AddRepairActivity extends AppCompatActivity {
         setContentView(R.layout.activity_add_repair);
         setTitle(R.string.title_add_repair);
 
-        int clientIndex = getIntent().getIntExtra("client_index", -1);
-        if (clientIndex < 0 || clientIndex >= DataStore.clients.size()) {
+        dbHelper = new DatabaseHelper(this);
+
+        long clientId = getIntent().getLongExtra("client_id", -1L);
+        if (clientId <= 0) {
             Toast.makeText(this, R.string.error_client_not_found, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        client = DataStore.clients.get(clientIndex);
+        client = dbHelper.getClientById(clientId);
+        if (client == null) {
+            Toast.makeText(this, R.string.error_client_not_found, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         TextView tvAddRepairClient = findViewById(R.id.tvAddRepairClient);
         spinnerVehicle = findViewById(R.id.spinnerVehicle);
@@ -69,17 +78,23 @@ public class AddRepairActivity extends AppCompatActivity {
 
         tvAddRepairClient.setText(getString(R.string.label_client_selected, client.getName()));
 
+        List<Vehicle> vehicles = client.getVehicles();
         ArrayAdapter<Vehicle> vehicleAdapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_spinner_item,
-                client.getVehicles()
+                vehicles
         );
         vehicleAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerVehicle.setAdapter(vehicleAdapter);
 
-        int vehicleIndex = getIntent().getIntExtra("vehicle_index", -1);
-        if (vehicleIndex >= 0 && vehicleIndex < client.getVehicles().size()) {
-            spinnerVehicle.setSelection(vehicleIndex);
+        long selectedVehicleId = getIntent().getLongExtra("vehicle_id", -1L);
+        if (selectedVehicleId > 0) {
+            for (int i = 0; i < vehicles.size(); i++) {
+                if (vehicles.get(i).getId() == selectedVehicleId) {
+                    spinnerVehicle.setSelection(i);
+                    break;
+                }
+            }
         }
 
         etDate.setOnClickListener(new View.OnClickListener() {
@@ -102,6 +117,14 @@ public class AddRepairActivity extends AppCompatActivity {
                 saveRepair();
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (dbHelper != null) {
+            dbHelper.close();
+        }
     }
 
     private void showDatePicker() {
@@ -187,6 +210,7 @@ public class AddRepairActivity extends AppCompatActivity {
         }
 
         Repair newRepair = new Repair(
+                client.getId(),
                 selectedVehicle.toString(),
                 client.getName(),
                 serviceType,
@@ -194,9 +218,9 @@ public class AddRepairActivity extends AppCompatActivity {
                 date,
                 time,
                 description,
-                DataStore.STATUS_IN_PROGRESS
+                DatabaseHelper.STATUS_IN_PROGRESS
         );
-        DataStore.repairs.add(newRepair);
+        dbHelper.insertRepair(newRepair);
 
         Toast.makeText(this, R.string.msg_repair_added, Toast.LENGTH_SHORT).show();
         Intent intent = new Intent(AddRepairActivity.this, RepairListActivity.class);

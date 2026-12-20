@@ -2,7 +2,7 @@
 <!--
  Projet : GarageManager
  Fichier : activity_client_list.xml
- Description : Layout de l'écran de la liste des clients avec barre de recherche.
+ Description : Layout de l'écran de la liste des clients avec recherche et bouton d'ajout.
  Responsable(s) :
  - Benbouselham Mohamed Amine
 -->
@@ -53,5 +53,17 @@
             android:textSize="16sp"
             android:visibility="gone" />
     </FrameLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnAddClient"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_button"
+        android:text="@string/btn_add_client"
+        android:textAllCaps="false"
+        android:textColor="@color/text_on_accent"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
 </LinearLayout>

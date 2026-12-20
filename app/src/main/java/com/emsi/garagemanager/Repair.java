@@ -11,6 +11,8 @@ import androidx.annotation.NonNull;
 
 public class Repair {
 
+    private long id;
+    private long clientId;
     private String vehicleLabel;
     private String clientName;
     private String serviceType;
@@ -20,9 +22,11 @@ public class Repair {
     private String description;
     private String status;
 
-    public Repair(String vehicleLabel, String clientName, String serviceType,
-                  String parts, String date, String time,
+    public Repair(long id, long clientId, String vehicleLabel, String clientName,
+                  String serviceType, String parts, String date, String time,
                   String description, String status) {
+        this.id = id;
+        this.clientId = clientId;
         this.vehicleLabel = vehicleLabel;
         this.clientName = clientName;
         this.serviceType = serviceType;
@@ -31,6 +35,28 @@ public class Repair {
         this.time = time;
         this.description = description;
         this.status = status;
+    }
+
+    public Repair(long clientId, String vehicleLabel, String clientName,
+                  String serviceType, String parts, String date, String time,
+                  String description, String status) {
+        this(0L, clientId, vehicleLabel, clientName, serviceType, parts, date, time, description, status);
+    }
+
+    public long getId() {
+        return id;
+    }
+
+    public void setId(long id) {
+        this.id = id;
+    }
+
+    public long getClientId() {
+        return clientId;
+    }
+
+    public void setClientId(long clientId) {
+        this.clientId = clientId;
     }
 
     public String getVehicleLabel() {

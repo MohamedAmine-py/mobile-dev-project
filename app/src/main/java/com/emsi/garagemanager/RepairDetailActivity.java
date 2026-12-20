@@ -19,7 +19,8 @@ import androidx.core.content.ContextCompat;
 
 public class RepairDetailActivity extends AppCompatActivity {
 
-    private int repairIndex = -1;
+    private DatabaseHelper dbHelper;
+    private long repairId = -1L;
     private Repair repair;
 
     @Override
@@ -28,13 +29,20 @@ public class RepairDetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_repair_detail);
         setTitle(R.string.title_repair_detail);
 
-        repairIndex = getIntent().getIntExtra("repair_index", -1);
-        if (repairIndex < 0 || repairIndex >= DataStore.repairs.size()) {
+        dbHelper = new DatabaseHelper(this);
+
+        repairId = getIntent().getLongExtra("repair_id", -1L);
+        if (repairId <= 0) {
             Toast.makeText(this, R.string.error_repair_not_found, Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
-        repair = DataStore.repairs.get(repairIndex);
+        repair = dbHelper.getRepairById(repairId);
+        if (repair == null) {
+            Toast.makeText(this, R.string.error_repair_not_found, Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
 
         TextView tvVehicle = findViewById(R.id.tvDetailVehicle);
         TextView tvClient = findViewById(R.id.tvDetailClient);
@@ -55,7 +63,7 @@ public class RepairDetailActivity extends AppCompatActivity {
         tvDescription.setText(repair.getDescription());
         tvStatus.setText(repair.getStatus());
 
-        boolean isCompleted = DataStore.STATUS_COMPLETED.equals(repair.getStatus());
+        boolean isCompleted = DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus());
         int statusColorRes = isCompleted ? R.color.status_done : R.color.status_in_progress;
         tvStatus.setTextColor(ContextCompat.getColor(this, statusColorRes));
 
@@ -67,7 +75,7 @@ public class RepairDetailActivity extends AppCompatActivity {
         btnMarkCompleted.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                repair.setStatus(DataStore.STATUS_COMPLETED);
+                dbHelper.updateRepairStatus(repairId, DatabaseHelper.STATUS_COMPLETED);
                 Toast.makeText(
                         RepairDetailActivity.this,
                         R.string.msg_repair_completed,
@@ -92,6 +100,14 @@ public class RepairDetailActivity extends AppCompatActivity {
         });
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (dbHelper != null) {
+            dbHelper.close();
+        }
+    }
+
     private void confirmDelete() {
         new AlertDialog.Builder(this)
                 .setTitle(R.string.delete_repair_title)
@@ -99,11 +115,7 @@ public class RepairDetailActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.dialog_confirm, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        if (repairIndex >= 0 && repairIndex < DataStore.repairs.size()) {
-                            DataStore.repairs.remove(repairIndex);
-                        } else {
-                            DataStore.repairs.remove(repair);
-                        }
+                        dbHelper.deleteRepair(repairId);
                         Toast.makeText(
                                 RepairDetailActivity.this,
                                 R.string.msg_repair_deleted,

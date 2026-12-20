@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : menu_client_detail.xml
+ Description : Menu d'options de l'écran de détails du client (modifier et supprimer).
+ Responsable(s) :
+ - Benbouselham Mohamed Amine
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_edit_client"
+        android:title="@string/menu_edit_client"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete_client"
+        android:title="@string/menu_delete_client"
+        app:showAsAction="never" />
+
+</menu>

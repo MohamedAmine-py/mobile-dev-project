@@ -2,7 +2,7 @@
 <!--
  Projet : GarageManager
  Fichier : activity_client_detail.xml
- Description : Layout de l'écran des détails d'un client et de ses véhicules.
+ Description : Layout de l'écran des détails d'un client, ses véhicules et les actions d'ajout.
  Responsable(s) :
  - Benbouselham Mohamed Amine
 -->
@@ -53,7 +53,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="18dp"
         android:text="@string/label_client_vehicles"
         android:textColor="@color/text_primary"
         android:textSize="16sp"
@@ -69,20 +69,47 @@
         android:textColor="@color/text_secondary"
         android:textSize="13sp" />
 
-    <ListView
-        android:id="@+id/lvVehicles"
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:divider="@android:color/transparent"
-        android:dividerHeight="8dp" />
+        android:layout_weight="1">
+
+        <ListView
+            android:id="@+id/lvVehicles"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@android:color/transparent"
+            android:dividerHeight="8dp" />
+
+        <TextView
+            android:id="@+id/tvEmptyVehicles"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:text="@string/empty_vehicles"
+            android:textColor="@color/text_secondary"
+            android:textSize="15sp"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnAddVehicle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_button_primary"
+        android:text="@string/btn_add_vehicle"
+        android:textAllCaps="false"
+        android:textColor="@color/text_on_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
     <androidx.appcompat.widget.AppCompatButton
         android:id="@+id/btnNewRepair"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_button"
         android:text="@string/btn_new_repair"
         android:textAllCaps="false"

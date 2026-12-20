@@ -36,6 +36,7 @@ public class RepairListActivity extends AppCompatActivity {
     private static final int FILTER_IN_PROGRESS = 1;
     private static final int FILTER_COMPLETED = 2;
 
+    private DatabaseHelper dbHelper;
     private final ArrayList<Repair> filteredRepairs = new ArrayList<>();
     private RepairAdapter adapter;
     private int currentFilter = FILTER_ALL;
@@ -45,6 +46,8 @@ public class RepairListActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_repair_list);
         setTitle(R.string.title_repair_list);
+
+        dbHelper = new DatabaseHelper(this);
 
         Spinner spinnerStatusFilter = findViewById(R.id.spinnerStatusFilter);
         ListView lvRepairs = findViewById(R.id.lvRepairs);
@@ -102,33 +105,33 @@ public class RepairListActivity extends AppCompatActivity {
         refreshRepairList();
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (dbHelper != null) {
+            dbHelper.close();
+        }
+    }
+
     private void refreshRepairList() {
         filteredRepairs.clear();
-        for (Repair repair : DataStore.repairs) {
-            if (matchesFilter(repair)) {
-                filteredRepairs.add(repair);
-            }
+        if (currentFilter == FILTER_IN_PROGRESS) {
+            filteredRepairs.addAll(dbHelper.getRepairsByStatus(DatabaseHelper.STATUS_IN_PROGRESS));
+        } else if (currentFilter == FILTER_COMPLETED) {
+            filteredRepairs.addAll(dbHelper.getRepairsByStatus(DatabaseHelper.STATUS_COMPLETED));
+        } else {
+            filteredRepairs.addAll(dbHelper.getAllRepairs());
         }
         adapter.notifyDataSetChanged();
     }
 
-    private boolean matchesFilter(Repair repair) {
-        if (currentFilter == FILTER_IN_PROGRESS) {
-            return DataStore.STATUS_IN_PROGRESS.equals(repair.getStatus());
-        } else if (currentFilter == FILTER_COMPLETED) {
-            return DataStore.STATUS_COMPLETED.equals(repair.getStatus());
-        }
-        return true;
-    }
-
     private void openRepairDetail(Repair repair) {
-        int repairIndex = DataStore.repairs.indexOf(repair);
-        if (repairIndex < 0) {
+        if (repair == null || repair.getId() <= 0) {
             Toast.makeText(this, R.string.error_repair_not_found, Toast.LENGTH_SHORT).show();
             return;
         }
         Intent intent = new Intent(RepairListActivity.this, RepairDetailActivity.class);
-        intent.putExtra("repair_index", repairIndex);
+        intent.putExtra("repair_id", repair.getId());
         intent.putExtra("vehicle", repair.getVehicleLabel());
         intent.putExtra("type", repair.getServiceType());
         intent.putExtra("date", repair.getDate());
@@ -139,7 +142,7 @@ public class RepairListActivity extends AppCompatActivity {
     private void showRepairPopupMenu(View anchor, final Repair repair) {
         PopupMenu popupMenu = new PopupMenu(this, anchor);
         popupMenu.getMenuInflater().inflate(R.menu.menu_repair_popup, popupMenu.getMenu());
-        if (DataStore.STATUS_COMPLETED.equals(repair.getStatus())) {
+        if (DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus())) {
             popupMenu.getMenu().findItem(R.id.popup_complete).setEnabled(false);
         }
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
@@ -150,7 +153,7 @@ public class RepairListActivity extends AppCompatActivity {
                     openRepairDetail(repair);
                     return true;
                 } else if (id == R.id.popup_complete) {
-                    repair.setStatus(DataStore.STATUS_COMPLETED);
+                    dbHelper.updateRepairStatus(repair.getId(), DatabaseHelper.STATUS_COMPLETED);
                     refreshRepairList();
                     Toast.makeText(
                             RepairListActivity.this,
@@ -175,7 +178,7 @@ public class RepairListActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.dialog_confirm, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        DataStore.repairs.remove(repair);
+                        dbHelper.deleteRepair(repair.getId());
                         refreshRepairList();
                         Toast.makeText(
                                 RepairListActivity.this,
@@ -241,7 +244,7 @@ public class RepairListActivity extends AppCompatActivity {
             tvDate.setText(repair.getDate());
             tvStatus.setText(repair.getStatus());
 
-            int statusColorRes = DataStore.STATUS_COMPLETED.equals(repair.getStatus())
+            int statusColorRes = DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus())
                     ? R.color.status_done
                     : R.color.status_in_progress;
             tvStatus.setTextColor(ContextCompat.getColor(getContext(), statusColorRes));
