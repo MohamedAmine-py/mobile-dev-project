@@ -263,45 +263,50 @@ XML template:
 
 ## 9. Course Specification Checklist
 
-| Requirement | Status | Notes from Current Code |
+Status as of 2026-12-24. Items marked TODO are not yet in the code.
+
+| Requirement | Status | Notes / Planned Implementation |
 | :--- | :---: | :--- |
 | Multiple activities & Intents | **DONE** | 8 activities wired with explicit `Intent`s and `putExtra` (`username`, `client_id`, `vehicle_id`, `repair_id`, etc.) |
 | `ListView` & `ArrayAdapter` | **DONE** | Used in `ClientListActivity`, `ClientDetailActivity`, and `RepairListActivity` (custom `RepairAdapter`) |
 | Menus & Dialogs | **DONE** | Options menus (`menu_home`, `menu_client_detail`, `menu_repair_list`), `PopupMenu` (`menu_repair_popup`), `AlertDialog`, `DatePickerDialog`, `TimePickerDialog` |
-| SQLite & full CRUD | **DONE** | `DatabaseHelper` (`SQLiteOpenHelper`) with full CRUD for `clients`, `vehicles`, and `repairs` |
+| SQLite & full CRUD | **DONE** | `DatabaseHelper` has full CRUD (`clients`, `vehicles`, `repairs`), though in the UI vehicles can currently only be added and listed, and repairs cannot be edited |
 | Input validation | **DONE** | Empty-field `setError` / `Toast` checks in `LoginActivity`, `ClientListActivity`, `ClientDetailActivity`, and `AddRepairActivity` |
-| `ProgressBar` with secondary thread for a long task | **TODO** | Not implemented anywhere yet (only `Handler.postDelayed` on the main thread in `SplashActivity`) |
-| Native Android API (camera, location, or notifications) | **TODO** | Not implemented yet |
-| Implicit `Intent` + `BroadcastReceiver` | **TODO** | Not implemented yet |
-| REST API consumption with JSON & connection-error handling | **TODO** | Not implemented yet |
-| Runtime / manifest permissions | **TODO** | No `<uses-permission>` entries in `AndroidManifest.xml` and no `requestPermissions` calls yet |
+| `ProgressBar` with secondary thread for a long task | **TODO (assigned to \<classmate's name\>)** | Loading car brands from the API in the "Ajouter un véhicule" dialog on a background thread while showing a `ProgressBar` |
+| REST API consumption with JSON & connection-error handling | **TODO (assigned to \<classmate's name\>)** | Fetching vehicle brands from the NHTSA vPIC REST API (`org.json`) with connection-error handling and a local fallback list |
+| Implicit `Intent` | **TODO (assigned to \<classmate's name\>)** | Adding an "Appeler" button in `ClientDetailActivity` using `Intent.ACTION_DIAL` to dial the client's phone number |
+| `BroadcastReceiver` + native Android API (notifications) | **TODO (assigned to \<classmate's name\>)** | Adding `RepairCompletedReceiver` and sending a "Véhicule prêt" notification when a repair is completed |
+| Runtime / manifest permissions | **TODO (assigned to \<classmate's name\>)** | Declaring `INTERNET`, `ACCESS_NETWORK_STATE`, and `POST_NOTIFICATIONS` (with runtime permission request on Android 13+) |
+| Extra (not in the spec): PDF export | **TODO (assigned to \<classmate's name\>)** | Simple PDF export of a repair summary in `RepairDetailActivity` using `android.graphics.pdf.PdfDocument` |
+| Extra (not in the spec): Statistics screen | **TODO (assigned to \<classmate's name\>)** | Simple statistics screen displaying text counters and a horizontal `ProgressBar` |
 
 ---
 
-## 10. Suggested Next Tasks
+## 10. Current Tasks (Assigned to \<classmate's name\>)
 
-Based on the `TODO` items above, here are concrete next tasks and the files each will touch:
+1. **`ProgressBar` + Secondary Thread + NHTSA vPIC REST API (Car Brands in "Ajouter un véhicule")**
+   - Fetch car brands as JSON from the NHTSA vPIC API on a background thread (`ExecutorService` / `Thread` + `Handler`) while displaying a `ProgressBar`, with connection-error handling and a local fallback list, inside the "Ajouter un véhicule" dialog.
+   - *Likely files:* `AndroidManifest.xml`, `ClientDetailActivity.java`, `dialog_vehicle.xml`, `strings.xml` (and optionally a helper class for the NHTSA API client).
 
-1. **Add `ProgressBar` + Secondary Thread (Background Work)**
-   - Example: Show a `ProgressBar` while loading/exporting/syncing repairs or running a simulated report/backup off the UI thread (using `ExecutorService` / `Thread` + `Handler(Looper.getMainLooper())`).
-   - *Likely files:* `activity_repair_list.xml` or `activity_home.xml`, `RepairListActivity.java` or `HomeActivity.java`, `strings.xml`.
+2. **Implicit `Intent`: "Appeler" Button in `ClientDetailActivity`**
+   - Add an "Appeler" button in `ClientDetailActivity` that launches `Intent.ACTION_DIAL` with `Uri.parse("tel:" + client.getPhone())`.
+   - *Likely files:* `ClientDetailActivity.java`, `activity_client_detail.xml`, `strings.xml`.
 
-2. **Add Implicit `Intent` (e.g., Call Client / Share Repair Summary)**
-   - Example: Make the client's phone number clickable in `ClientDetailActivity` (`Intent.ACTION_DIAL` with `tel:` URI) or share an intervention summary in `RepairDetailActivity` (`Intent.ACTION_SEND`).
-   - *Likely files:* `ClientDetailActivity.java`, `activity_client_detail.xml`, `RepairDetailActivity.java`, `activity_repair_detail.xml`, `strings.xml`.
+3. **`BroadcastReceiver` + Notifications (`RepairCompletedReceiver` — "Véhicule prêt")**
+   - Create `RepairCompletedReceiver` (`BroadcastReceiver`), broadcast an event when a repair status changes to `"Terminée"`, and display a `"Véhicule prêt"` notification using `NotificationCompat` / `NotificationManager` (with notification channel for API 26+).
+   - *Likely files:* New `RepairCompletedReceiver.java`, `AndroidManifest.xml`, `RepairListActivity.java`, `RepairDetailActivity.java`, `strings.xml`.
 
-3. **Add `BroadcastReceiver`**
-   - Example: Listen for connectivity changes (`CONNECTIVITY_CHANGE` / network callback) or battery/custom broadcast to display status or trigger an alert.
-   - *Likely files:* New `NetworkReceiver.java` (or similar), `AndroidManifest.xml`, `HomeActivity.java` or `RepairListActivity.java`, `strings.xml`.
+4. **Permissions (`INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`)**
+   - Declare `INTERNET`, `ACCESS_NETWORK_STATE`, and `POST_NOTIFICATIONS` in `AndroidManifest.xml`, and request `POST_NOTIFICATIONS` at runtime on Android 13+ (API 33+) before posting notifications.
+   - *Likely files:* `AndroidManifest.xml`, `HomeActivity.java` or `RepairListActivity.java` / `RepairDetailActivity.java`, `strings.xml`.
 
-4. **Add a Native Android API (Notifications, Camera, or Location) + Permissions**
-   - Example (Notifications): Send a local notification when a repair is marked `"Terminée"` or added (requires `POST_NOTIFICATIONS` on Android 13+ / API 33+).
-   - Example (Camera): Attach a vehicle/damage photo in `AddRepairActivity` or `ClientDetailActivity` (`CAMERA` permission + `ActivityResultLauncher`).
-   - *Likely files:* `AndroidManifest.xml`, `RepairDetailActivity.java` or `AddRepairActivity.java`, `DatabaseHelper.java` (if persisting image URI), `strings.xml`.
+5. **Extra: Simple PDF Export in `RepairDetailActivity` (`PdfDocument`)**
+   - Add an export button in `RepairDetailActivity` that generates a single-page PDF summary of the intervention using `android.graphics.pdf.PdfDocument` and saves/shares it.
+   - *Likely files:* `RepairDetailActivity.java`, `activity_repair_detail.xml`, `strings.xml` (and `AndroidManifest.xml` / `res/xml/` `FileProvider` if sharing the generated PDF).
 
-5. **Add REST API Consumption (JSON + Connection-Error Handling)**
-   - Example: Fetch parts catalog/prices or garage tips from a REST JSON endpoint on a background thread using `HttpURLConnection` + `org.json.JSONObject`/`JSONArray` (or Retrofit/Volley if added to Gradle), with `ProgressBar` and proper network/timeout error `Toast`/`AlertDialog` handling.
-   - *Likely files:* `AndroidManifest.xml` (`INTERNET` and `ACCESS_NETWORK_STATE` permissions), `app/build.gradle.kts` / `gradle/libs.versions.toml` (if adding a library), a new Activity/Adapter + layout, `HomeActivity.java` / `menu_home.xml`, `strings.xml`.
+6. **Extra: Simple Statistics Screen**
+   - Add a dedicated statistics screen showing repair text counters alongside a horizontal `ProgressBar` (e.g., completion ratio) computed from `DatabaseHelper`, reachable from `HomeActivity`.
+   - *Likely files:* New `StatsActivity.java` (or similar), new `activity_stats.xml`, `AndroidManifest.xml`, `HomeActivity.java`, `activity_home.xml` or `menu_home.xml`, `DatabaseHelper.java`, `strings.xml`.
 
 ---
 
