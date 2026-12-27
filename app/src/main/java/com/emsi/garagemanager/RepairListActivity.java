@@ -9,6 +9,7 @@ package com.emsi.garagemanager;
 
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -40,6 +41,7 @@ public class RepairListActivity extends AppCompatActivity {
     private final ArrayList<Repair> filteredRepairs = new ArrayList<>();
     private RepairAdapter adapter;
     private int currentFilter = FILTER_ALL;
+    private final RepairCompletedReceiver repairCompletedReceiver = new RepairCompletedReceiver();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -99,6 +101,24 @@ public class RepairListActivity extends AppCompatActivity {
         });
     }
 
+    // Le receiver est actif seulement quand l'écran est visible
+    @Override
+    protected void onStart() {
+        super.onStart();
+        ContextCompat.registerReceiver(
+                this,
+                repairCompletedReceiver,
+                new IntentFilter(RepairCompletedReceiver.ACTION_REPAIR_COMPLETED),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+        );
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        unregisterReceiver(repairCompletedReceiver);
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -154,6 +174,8 @@ public class RepairListActivity extends AppCompatActivity {
                     return true;
                 } else if (id == R.id.popup_complete) {
                     dbHelper.updateRepairStatus(repair.getId(), DatabaseHelper.STATUS_COMPLETED);
+                    // Prévient le receiver, qui affiche la notification "Véhicule prêt"
+                    RepairCompletedReceiver.sendRepairCompleted(RepairListActivity.this, repair);
                     refreshRepairList();
                     Toast.makeText(
                             RepairListActivity.this,

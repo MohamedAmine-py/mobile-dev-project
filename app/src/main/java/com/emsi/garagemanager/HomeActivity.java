@@ -7,8 +7,11 @@
  */
 package com.emsi.garagemanager;
 
+import android.Manifest;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.Menu;
@@ -19,10 +22,13 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 
 public class HomeActivity extends AppCompatActivity {
 
     private static final String TAG = "HomeActivity";
+    private static final int REQUEST_NOTIFICATIONS = 1;
 
     private DatabaseHelper dbHelper;
     private TextView tvCountToday;
@@ -43,6 +49,7 @@ public class HomeActivity extends AppCompatActivity {
         tvCountCompleted = findViewById(R.id.tvCountCompleted);
         Button btnClients = findViewById(R.id.btnClients);
         Button btnRepairs = findViewById(R.id.btnRepairs);
+        Button btnStatistics = findViewById(R.id.btnStatistics);
 
         String username = getIntent().getStringExtra("username");
         if (username == null || username.trim().isEmpty()) {
@@ -57,10 +64,22 @@ public class HomeActivity extends AppCompatActivity {
             }
         });
 
+        // Demande une seule fois à l'ouverture de l'écran (pas après une rotation)
+        if (savedInstanceState == null) {
+            requestNotificationPermission();
+        }
+
         btnRepairs.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(HomeActivity.this, RepairListActivity.class));
+            }
+        });
+
+        btnStatistics.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(HomeActivity.this, StatisticsActivity.class));
             }
         });
     }
@@ -96,6 +115,20 @@ public class HomeActivity extends AppCompatActivity {
         Log.d(TAG, "onDestroy appelé");
         if (dbHelper != null) {
             dbHelper.close();
+        }
+    }
+
+    // Android 13+ : l'utilisateur doit autoriser les notifications.
+    // S'il refuse, l'application fonctionne normalement, sans notification.
+    private void requestNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(
+                    this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    REQUEST_NOTIFICATIONS
+            );
         }
     }
 

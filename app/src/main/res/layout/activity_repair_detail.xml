@@ -6,12 +6,14 @@
  Responsable(s) :
  - Benbouselham Mohamed Amine
 -->
+<!-- fitsSystemWindows : évite que le contenu passe sous la barre de titre (Android récent) -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
     android:fillViewport="true"
+    android:fitsSystemWindows="true"
     tools:context=".RepairDetailActivity">
 
     <LinearLayout
@@ -163,6 +165,19 @@
             android:text="@string/btn_mark_completed"
             android:textAllCaps="false"
             android:textColor="@color/text_on_accent"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <!-- Crée un fichier PDF résumant l'intervention -->
+        <androidx.appcompat.widget.AppCompatButton
+            android:id="@+id/btnExportPdf"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button_primary"
+            android:text="@string/btn_export_pdf"
+            android:textAllCaps="false"
+            android:textColor="@color/text_on_primary"
             android:textSize="16sp"
             android:textStyle="bold" />
 

@@ -7,26 +7,52 @@
  */
 package com.emsi.garagemanager;
 
+import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ListView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.TreeSet;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class ClientDetailActivity extends AppCompatActivity {
+
+    private static final String TAG = "ClientDetailActivity";
+    private static final String BRANDS_URL =
+            "https://vpic.nhtsa.dot.gov/api/vehicles/GetMakesForVehicleType/car?format=json";
+    private static final int TIMEOUT_MS = 8000;
+
+    // Marques téléchargées : static pour ne les charger qu'une fois par lancement de l'application
+    private static ArrayList<String> cachedBrands = null;
 
     private DatabaseHelper dbHelper;
     private long clientId = -1L;
@@ -59,6 +85,7 @@ public class ClientDetailActivity extends AppCompatActivity {
         tvSelectedVehicle = findViewById(R.id.tvSelectedVehicle);
         ListView lvVehicles = findViewById(R.id.lvVehicles);
         TextView tvEmptyVehicles = findViewById(R.id.tvEmptyVehicles);
+        Button btnCallClient = findViewById(R.id.btnCallClient);
         Button btnAddVehicle = findViewById(R.id.btnAddVehicle);
         Button btnNewRepair = findViewById(R.id.btnNewRepair);
 
@@ -84,6 +111,13 @@ public class ClientDetailActivity extends AppCompatActivity {
                 tvSelectedVehicle.setText(
                         getString(R.string.label_selected_vehicle, vehicle.toString())
                 );
+            }
+        });
+
+        btnCallClient.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                callClient();
             }
         });
 
@@ -126,6 +160,18 @@ public class ClientDetailActivity extends AppCompatActivity {
         super.onDestroy();
         if (dbHelper != null) {
             dbHelper.close();
+        }
+    }
+
+    // Intent implicite : ouvre le composeur avec le numéro du client déjà rempli.
+    // ACTION_DIAL ne lance pas l'appel, donc aucune permission n'est nécessaire.
+    private void callClient() {
+        Intent intent = new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + client.getPhone()));
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            // Cas d'un appareil sans application de téléphone (ex. certaines tablettes)
+            Toast.makeText(this, R.string.error_no_dialer, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -247,9 +293,18 @@ public class ClientDetailActivity extends AppCompatActivity {
 
     private void showAddVehicleDialog() {
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vehicle, null);
-        final EditText etBrand = dialogView.findViewById(R.id.etDialogVehicleBrand);
+        final AutoCompleteTextView etBrand = dialogView.findViewById(R.id.etDialogVehicleBrand);
         final EditText etModel = dialogView.findViewById(R.id.etDialogVehicleModel);
         final EditText etPlate = dialogView.findViewById(R.id.etDialogVehiclePlate);
+        ProgressBar pbBrands = dialogView.findViewById(R.id.pbBrands);
+
+        // Adapter vide au départ, rempli quand les marques sont chargées
+        ArrayAdapter<String> brandAdapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_dropdown_item_1line,
+                new ArrayList<String>()
+        );
+        etBrand.setAdapter(brandAdapter);
 
         final AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(R.string.dialog_add_vehicle_title)
@@ -309,5 +364,102 @@ public class ClientDetailActivity extends AppCompatActivity {
         });
 
         dialog.show();
+        loadBrands(dialog, brandAdapter, pbBrands);
+    }
+
+    // Remplit la liste des marques : mémoire, sinon API, sinon liste locale
+    private void loadBrands(final AlertDialog dialog, final ArrayAdapter<String> brandAdapter,
+                            final ProgressBar pbBrands) {
+        if (cachedBrands != null) {
+            brandAdapter.addAll(cachedBrands);
+            return;
+        }
+        if (!isNetworkAvailable()) {
+            useLocalBrands(brandAdapter, R.string.msg_brands_no_network);
+            return;
+        }
+
+        pbBrands.setVisibility(View.VISIBLE);
+
+        // Le réseau est interdit sur le thread principal : on utilise un thread secondaire
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                ArrayList<String> result = null;
+                try {
+                    result = downloadBrands();
+                } catch (IOException | JSONException e) {
+                    // Délai dépassé, erreur HTTP ou JSON invalide : result reste null
+                    Log.e(TAG, "Erreur de chargement des marques", e);
+                }
+
+                final ArrayList<String> brands = result;
+                // L'interface ne peut être modifiée que sur le thread principal
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        if (brands != null) {
+                            cachedBrands = brands;
+                        }
+                        // Le dialogue a pu être fermé pendant le chargement
+                        if (!dialog.isShowing()) {
+                            return;
+                        }
+                        pbBrands.setVisibility(View.GONE);
+                        if (brands != null) {
+                            brandAdapter.addAll(brands);
+                        } else {
+                            useLocalBrands(brandAdapter, R.string.msg_brands_load_error);
+                        }
+                    }
+                });
+            }
+        }).start();
+    }
+
+    // Affiche l'erreur et utilise la liste locale de strings.xml
+    private void useLocalBrands(ArrayAdapter<String> brandAdapter, int messageRes) {
+        Toast.makeText(this, messageRes, Toast.LENGTH_LONG).show();
+        brandAdapter.addAll(getResources().getStringArray(R.array.default_brands));
+    }
+
+    private boolean isNetworkAvailable() {
+        ConnectivityManager manager =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        NetworkCapabilities capabilities =
+                manager.getNetworkCapabilities(manager.getActiveNetwork());
+        return capabilities != null
+                && capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
+    // Appelle l'API et retourne les marques (à exécuter dans un thread secondaire)
+    private ArrayList<String> downloadBrands() throws IOException, JSONException {
+        HttpURLConnection connection = (HttpURLConnection) new URL(BRANDS_URL).openConnection();
+        try {
+            connection.setConnectTimeout(TIMEOUT_MS);
+            connection.setReadTimeout(TIMEOUT_MS);
+            if (connection.getResponseCode() != HttpURLConnection.HTTP_OK) {
+                throw new IOException("Code HTTP : " + connection.getResponseCode());
+            }
+
+            // Lecture de la réponse ligne par ligne
+            BufferedReader reader = new BufferedReader(
+                    new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8));
+            StringBuilder json = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                json.append(line);
+            }
+
+            // TreeSet supprime les doublons et trie par ordre alphabétique
+            TreeSet<String> brands = new TreeSet<>();
+            JSONArray results = new JSONObject(json.toString()).getJSONArray("Results");
+            for (int i = 0; i < results.length(); i++) {
+                brands.add(results.getJSONObject(i).getString("MakeName").trim());
+            }
+            return new ArrayList<>(brands);
+        } finally {
+            connection.disconnect();
+        }
     }
 }

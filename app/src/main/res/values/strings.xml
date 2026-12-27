@@ -64,6 +64,8 @@
     <string name="label_client_vehicles">Véhicules du client</string>
     <string name="label_selected_vehicle">Véhicule sélectionné : %1$s</string>
     <string name="hint_tap_vehicle_optional">Touchez un véhicule pour le présélectionner (optionnel)</string>
+    <string name="btn_call_client">Appeler</string>
+    <string name="error_no_dialer">Aucune application de téléphone disponible</string>
     <string name="btn_new_repair">Nouvelle intervention</string>
     <string name="btn_add_client">Ajouter un client</string>
     <string name="btn_add_vehicle">Ajouter un véhicule</string>
@@ -150,4 +152,55 @@
     <string name="btn_mark_completed">Marquer comme terminée</string>
     <string name="btn_delete">Supprimer</string>
     <string name="btn_back">Retour</string>
+
+    <!-- Notification "Véhicule prêt" -->
+    <string name="notif_channel_name">Interventions terminées</string>
+    <string name="notif_vehicle_ready_title">Véhicule prêt</string>
+    <string name="notif_vehicle_ready_text">%1$s - Client : %2$s</string>
+
+    <!-- Chargement des marques (API REST) -->
+    <string name="msg_brands_no_network">Pas de connexion Internet : liste locale des marques utilisée</string>
+    <string name="msg_brands_load_error">Erreur de chargement des marques : liste locale utilisée</string>
+
+    <!-- Liste locale utilisée si l'API n'est pas disponible -->
+    <string-array name="default_brands">
+        <item>Audi</item>
+        <item>BMW</item>
+        <item>Citroën</item>
+        <item>Dacia</item>
+        <item>Fiat</item>
+        <item>Ford</item>
+        <item>Honda</item>
+        <item>Hyundai</item>
+        <item>Jeep</item>
+        <item>Kia</item>
+        <item>Land Rover</item>
+        <item>Mazda</item>
+        <item>Mercedes-Benz</item>
+        <item>Nissan</item>
+        <item>Opel</item>
+        <item>Peugeot</item>
+        <item>Renault</item>
+        <item>Seat</item>
+        <item>Skoda</item>
+        <item>Toyota</item>
+        <item>Volkswagen</item>
+        <item>Volvo</item>
+    </string-array>
+
+    <!-- Export PDF -->
+    <string name="btn_export_pdf">Exporter en PDF</string>
+    <string name="pdf_line">%1$s : %2$s</string>
+    <string name="msg_pdf_exported">PDF enregistré : %1$s</string>
+    <string name="error_pdf_export">Erreur lors de la création du PDF</string>
+
+    <!-- Statistiques -->
+    <string name="title_statistics">Statistiques</string>
+    <string name="btn_statistics">Statistiques</string>
+    <string name="stat_total">Total</string>
+    <string name="stat_line">%1$s : %2$d</string>
+    <string name="stat_completion">Interventions terminées : %1$d %%</string>
+    <string name="section_by_service">Interventions par type de service</string>
+    <string name="service_other">Autres</string>
+    <string name="empty_statistics">Aucune intervention enregistrée : pas de statistiques à afficher</string>
 </resources>

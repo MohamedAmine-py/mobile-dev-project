@@ -16,6 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.Locale;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
@@ -130,13 +131,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String twoDaysAgo = getOffsetDate(-2);
 
         insertRepairInternal(db, c1, "Dacia Duster (12345-A-6)", "Youssef El Amrani",
-                "Vidange complète", "Huile 5W30, filtre à huile, filtre à air",
+                "Vidange", "Huile 5W30, filtre à huile, filtre à air",
                 today, "09:00", "Vidange périodique et contrôle des niveaux.", STATUS_IN_PROGRESS);
         insertRepairInternal(db, c2, "Peugeot 208 (98765-D-26)", "Salma Bennani",
-                "Remplacement freins", "Plaquettes avant, disques ventilés",
+                "Freins", "Plaquettes avant, disques ventilés",
                 today, "10:30", "Usure avancée des plaquettes avant, purge liquide.", STATUS_IN_PROGRESS);
         insertRepairInternal(db, c3, "Volkswagen Golf 8 (11223-E-1)", "Karim Tazi",
-                "Diagnostic électronique", "Bougies d'allumage",
+                "Diagnostic", "Bougies d'allumage",
                 today, "14:00", "Voyant moteur allumé, lecture valise OBD.", STATUS_COMPLETED);
         insertRepairInternal(db, c4, "Toyota Corolla (55667-A-15)", "Nadia Chraibi",
                 "Changement batterie", "Batterie 12V 60Ah",
@@ -145,7 +146,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "Climatisation", "Gaz réfrigérant R134a, filtre habitacle",
                 yesterday, "15:45", "Recharge climatisation et vérification étanchéité.", STATUS_IN_PROGRESS);
         insertRepairInternal(db, c1, "Renault Clio 5 (45678-B-1)", "Youssef El Amrani",
-                "Géométrie et pneus", "2 pneus avant 195/55 R16",
+                "Pneus", "2 pneus avant 195/55 R16",
                 twoDaysAgo, "16:30", "Montage, équilibrage et parallélisme train avant.", STATUS_COMPLETED);
     }
 
@@ -594,6 +595,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
         return 0;
+    }
+
+    // --- Statistiques (lecture seule) ---
+
+    public int countAllRepairs() {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_REPAIRS, null);
+        try {
+            if (cursor.moveToFirst()) {
+                return cursor.getInt(0);
+            }
+        } finally {
+            cursor.close();
+        }
+        return 0;
+    }
+
+    // Retourne le nombre d'interventions pour chaque type de service (ex. "Vidange" -> 3)
+    public HashMap<String, Integer> countRepairsByService() {
+        HashMap<String, Integer> counts = new HashMap<>();
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery(
+                "SELECT " + COL_REPAIR_SERVICE_TYPE + ", COUNT(*) FROM " + TABLE_REPAIRS
+                        + " GROUP BY " + COL_REPAIR_SERVICE_TYPE,
+                null
+        );
+        try {
+            while (cursor.moveToNext()) {
+                counts.put(cursor.getString(0), cursor.getInt(1));
+            }
+        } finally {
+            cursor.close();
+        }
+        return counts;
     }
 
     public static String getTodayDate() {

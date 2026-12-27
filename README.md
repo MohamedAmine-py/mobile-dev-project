@@ -8,7 +8,7 @@
 
 - **Package:** `com.emsi.garagemanager` (`applicationId`: `com.emsi.garagemanager`)
 - **Language:** Java (Java 11 source/target compatibility; no Kotlin or Jetpack Compose)
-- **UI:** XML layouts with `AppCompat` (`1.6.1`), `Material` (`1.10.0`), and `ConstraintLayout` (`2.1.4`) using `Theme.MaterialComponents.Light.DarkActionBar`
+- **UI:** XML layouts with `AppCompat` (`1.7.1`), `Material` (`1.10.0`), and `ConstraintLayout` (`2.1.4`) using `Theme.MaterialComponents.Light.DarkActionBar`
 - **Database:** Local SQLite via `android.database.sqlite.SQLiteOpenHelper` (no Room)
 - **Android SDK (`app/build.gradle.kts`):**
   - `minSdk`: `24`
@@ -29,7 +29,9 @@ Hard-coded test credentials in `LoginActivity.java`:
 
 ## 3. Screen-by-Screen Feature List
 
-All 8 activities are declared in `app/src/main/AndroidManifest.xml` and display a French title in the ActionBar.
+All 9 activities are declared in `app/src/main/AndroidManifest.xml` and display a French title in the ActionBar.
+
+**Manifest permissions:** `INTERNET` and `ACCESS_NETWORK_STATE` (car brands API), `POST_NOTIFICATIONS` (requested at runtime by `HomeActivity` on Android 13+). The dial button and the PDF export need no permission.
 
 ### 1. `SplashActivity` (`activity_splash.xml`)
 - **Purpose:** Launch/splash screen (`MAIN` / `LAUNCHER` activity). Displays the garage logo (`ic_garage`), app name (`GarageManager`), and subtitle inside a `ConstraintLayout` + `FrameLayout` card. Uses a `Handler` (`Looper.getMainLooper()`) to navigate to `LoginActivity` after `2000` ms and calls `finish()`.
@@ -46,11 +48,11 @@ All 8 activities are declared in `app/src/main/AndroidManifest.xml` and display 
   - *Sends to `HomeActivity`:* `"username"` (`String`).
 
 ### 3. `HomeActivity` (`activity_home.xml`, `menu_home.xml`)
-- **Purpose:** Main dashboard ("Tableau de bord"). Greets the logged-in user, displays live intervention counters (`Aujourd'hui`, `En cours`, `Terminées`) recomputed from SQLite in `onResume()`, provides quick-access buttons to clients and repairs, logs lifecycle callbacks (`onStart`, `onResume`, `onPause`, `onStop`, `onDestroy`) via `Log.d("HomeActivity", ...)`, and provides an options menu with **À propos** and **Déconnexion** (clears back stack and returns to `LoginActivity`).
-- **Widgets:** `ScrollView`, `LinearLayout`, `TableLayout`, `TableRow`, `ImageView`, `TextView`, `AppCompatButton` (`btnClients`, `btnRepairs`), Options Menu (`menu_home.xml`), `AlertDialog` (About info & Logout confirmation).
+- **Purpose:** Main dashboard ("Tableau de bord"). Greets the logged-in user, displays live intervention counters (`Aujourd'hui`, `En cours`, `Terminées`) recomputed from SQLite in `onResume()`, provides quick-access buttons to clients, repairs, and statistics, requests the `POST_NOTIFICATIONS` runtime permission on Android 13+ (API 33+; if refused, the app keeps working without notifications), logs lifecycle callbacks (`onStart`, `onResume`, `onPause`, `onStop`, `onDestroy`) via `Log.d("HomeActivity", ...)`, and provides an options menu with **À propos** and **Déconnexion** (clears back stack and returns to `LoginActivity`).
+- **Widgets:** `ScrollView`, `LinearLayout`, `TableLayout`, `TableRow`, `ImageView`, `TextView`, `AppCompatButton` (`btnClients`, `btnRepairs`, `btnStatistics`), Options Menu (`menu_home.xml`), `AlertDialog` (About info & Logout confirmation).
 - **Intent Extras:**
   - *Receives:* `"username"` (`String`, falls back to `"Utilisateur"` if missing/empty).
-  - *Sends:* Launches `ClientListActivity` or `RepairListActivity` (no extras); on logout, launches `LoginActivity` with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`.
+  - *Sends:* Launches `ClientListActivity`, `RepairListActivity`, or `StatisticsActivity` (no extras); on logout, launches `LoginActivity` with `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK`.
 
 ### 4. `ClientListActivity` (`activity_client_list.xml`, `list_item_card.xml`, `dialog_client.xml`)
 - **Purpose:** Displays all clients from SQLite sorted alphabetically, with real-time name filtering via `TextWatcher` + `DatabaseHelper.searchClients(...)` and `notifyDataSetChanged()`. Reloads in `onResume()`. Includes an **Ajouter un client** button opening a validated `AlertDialog` form (`name`, `phone`) that inserts a new client into SQLite.
@@ -60,11 +62,13 @@ All 8 activities are declared in `app/src/main/AndroidManifest.xml` and display 
   - *Sends to `ClientDetailActivity`:* `"client_id"` (`long`).
 
 ### 5. `ClientDetailActivity` (`activity_client_detail.xml`, `dialog_client.xml`, `dialog_vehicle.xml`, `menu_client_detail.xml`)
-- **Purpose:** Displays the selected client's name, phone, and list of registered vehicles from SQLite. Tapping a vehicle preselects it (`selectedVehicleId`). Includes an **Ajouter un véhicule** button (validated `AlertDialog` for `brand`, `model`, `plate`), a **Nouvelle intervention** button (checks that the client has at least one vehicle), and an options menu to **Modifier le client** (`AlertDialog` updating client + synced repair `client_name`) or **Supprimer le client** (`AlertDialog` confirmation deleting the client, vehicles, and repairs). Reloads in `onResume()`.
-- **Widgets:** `LinearLayout`, `FrameLayout`, `TextView`, `ListView` (`lvVehicles` with `ArrayAdapter<Vehicle>` and empty view `tvEmptyVehicles`), `AppCompatButton` (`btnAddVehicle`, `btnNewRepair`), Options Menu (`menu_client_detail.xml`), `AlertDialog` (`dialog_client.xml`, `dialog_vehicle.xml`, delete confirmation).
+- **Purpose:** Displays the selected client's name, phone, and list of registered vehicles from SQLite. Tapping a vehicle preselects it (`selectedVehicleId`). Includes an **Appeler** button (implicit `Intent.ACTION_DIAL` opening the dialer with the client's number; a `Toast` is shown if no dialer app exists), an **Ajouter un véhicule** button (validated `AlertDialog` for `brand`, `model`, `plate`), a **Nouvelle intervention** button (checks that the client has at least one vehicle), and an options menu to **Modifier le client** (`AlertDialog` updating client + synced repair `client_name`) or **Supprimer le client** (`AlertDialog` confirmation deleting the client, vehicles, and repairs). Reloads in `onResume()`.
+- **Car brands (REST API):** When the vehicle dialog opens, the brands are downloaded from the NHTSA vPIC API (`GetMakesForVehicleType/car`) with `HttpURLConnection` (8 s connect and read timeouts) in a background `Thread`, while a `ProgressBar` (`pbBrands`) is visible. The JSON is parsed with `org.json`, duplicates are removed and the list is sorted (`TreeSet`), then the UI is updated with `runOnUiThread`. Without a network (`ConnectivityManager`), or on a timeout, HTTP error, or invalid JSON, a French `Toast` is shown and the local list `default_brands` (`strings.xml`, 22 brands) is used. A successful download is kept in a static field, so it happens once per app run. The API is American: some brands (e.g. Dacia, Citroën) are missing from it, but any brand can be typed freely.
+- **Widgets:** `LinearLayout`, `FrameLayout`, `TextView`, `ListView` (`lvVehicles` with `ArrayAdapter<Vehicle>` and empty view `tvEmptyVehicles`), `AppCompatButton` (`btnCallClient`, `btnAddVehicle`, `btnNewRepair`), `AutoCompleteTextView` (`etDialogVehicleBrand` with `ArrayAdapter<String>`), `ProgressBar` (`pbBrands`), Options Menu (`menu_client_detail.xml`), `AlertDialog` (`dialog_client.xml`, `dialog_vehicle.xml`, delete confirmation).
 - **Intent Extras:**
   - *Receives:* `"client_id"` (`long`).
   - *Sends to `AddRepairActivity`:* `"client_id"` (`long`), and optionally `"vehicle_id"` (`long`) if a vehicle was tapped.
+  - *Implicit Intent:* `Intent.ACTION_DIAL` with `tel:<client phone>` (no extras).
 
 ### 6. `AddRepairActivity` (`activity_add_repair.xml`)
 - **Purpose:** Form to create a new repair intervention for a client. Pre-fills the client's vehicles in a `Spinner` (selecting `"vehicle_id"` if passed), lets the user choose a service type (`Vidange`, `Freins`, `Pneus`, `Diagnostic`), replaced parts (`Filtre à huile`, `Plaquettes`, `Batterie`, `Courroie`), date (`DatePickerDialog`), optional time (`TimePickerDialog`), and optional description. Validates that service type and date are provided, inserts the `Repair` with status `"En cours"` into SQLite, shows a `Toast`, navigates to `RepairListActivity`, and calls `finish()`.
@@ -74,19 +78,34 @@ All 8 activities are declared in `app/src/main/AndroidManifest.xml` and display 
   - *Sends:* Launches `RepairListActivity` with `FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP` (no extras).
 
 ### 7. `RepairListActivity` (`activity_repair_list.xml`, `list_item_repair.xml`, `menu_repair_popup.xml`, `menu_repair_list.xml`)
-- **Purpose:** Displays all repairs from SQLite, filterable by status (`Tous`, `En cours`, `Terminée`) via a `Spinner`. Reloads in `onResume()` and updates via `notifyDataSetChanged()`. Short-clicking a row opens `RepairDetailActivity`. Long-clicking a row or tapping its overflow icon (`ivRepairMenu`) opens a `PopupMenu` with **Modifier** (opens `RepairDetailActivity`), **Terminer** (sets status to `"Terminée"` in SQLite), and **Supprimer** (`AlertDialog` confirmation then deletes from SQLite). Also has an options menu with **Nouvelle intervention** (`ClientListActivity`) and **Accueil** (`HomeActivity`).
+- **Purpose:** Displays all repairs from SQLite, filterable by status (`Tous`, `En cours`, `Terminée`) via a `Spinner`. Reloads in `onResume()` and updates via `notifyDataSetChanged()`. Short-clicking a row opens `RepairDetailActivity`. Long-clicking a row or tapping its overflow icon (`ivRepairMenu`) opens a `PopupMenu` with **Modifier** (opens `RepairDetailActivity`), **Terminer** (sets status to `"Terminée"` in SQLite and sends the `ACTION_REPAIR_COMPLETED` broadcast), and **Supprimer** (`AlertDialog` confirmation then deletes from SQLite). Also has an options menu with **Nouvelle intervention** (`ClientListActivity`) and **Accueil** (`HomeActivity`). Registers `RepairCompletedReceiver` in `onStart()` and unregisters it in `onStop()`.
 - **Widgets:** `LinearLayout`, `FrameLayout`, `Spinner` (`spinnerStatusFilter`), `ListView` (`lvRepairs` with custom `RepairAdapter extends ArrayAdapter<Repair>` and empty view `tvEmptyRepairs`), `ImageView` (`ivRepairMenu`), `PopupMenu` (`menu_repair_popup.xml`), Options Menu (`menu_repair_list.xml`), `AlertDialog` (delete confirmation).
 - **Intent Extras:**
   - *Receives:* None.
   - *Sends to `RepairDetailActivity`:* `"repair_id"` (`long`), `"vehicle"` (`String`), `"type"` (`String`), `"date"` (`String`), `"status"` (`String`).
   - *Sends via Options Menu:* Launches `ClientListActivity` or `HomeActivity` (`FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP`).
+  - *Broadcast (`ACTION_REPAIR_COMPLETED`):* `"vehicle_label"` (`String`), `"client_name"` (`String`).
 
 ### 8. `RepairDetailActivity` (`activity_repair_detail.xml`)
-- **Purpose:** Loads a repair by `"repair_id"` from SQLite and displays all fields (`vehicleLabel`, `clientName`, `serviceType`, `parts`, `date` + `time`, `description`, `status`). Allows marking the repair as `"Terminée"` (disabled if already completed), deleting it (with `AlertDialog` confirmation), or returning to the list (`finish()`).
-- **Widgets:** `ScrollView`, `LinearLayout`, `TextView`, `AppCompatButton` (`btnMarkCompleted`, `btnDeleteRepair`, `btnBack`), `AlertDialog` (delete confirmation).
+- **Purpose:** Loads a repair by `"repair_id"` from SQLite and displays all fields (`vehicleLabel`, `clientName`, `serviceType`, `parts`, `date` + `time`, `description`, `status`). Allows marking the repair as `"Terminée"` (disabled if already completed; also sends the `ACTION_REPAIR_COMPLETED` broadcast), exporting it to PDF, deleting it (with `AlertDialog` confirmation), or returning to the list (`finish()`). Registers `RepairCompletedReceiver` in `onStart()` and unregisters it in `onStop()`.
+- **PDF export:** **Exporter en PDF** creates a single A4 page (595x842) with `PdfDocument`, `Canvas`, and `Paint`, and saves it as `repair_<id>.pdf` in `getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)`. A `Toast` shows the file path or an error. Long text is wrapped, but text longer than one page is cut off.
+- **Widgets:** `ScrollView`, `LinearLayout`, `TextView`, `AppCompatButton` (`btnMarkCompleted`, `btnExportPdf`, `btnDeleteRepair`, `btnBack`), `AlertDialog` (delete confirmation).
 - **Intent Extras:**
   - *Receives:* `"repair_id"` (`long`) — also passed `"vehicle"`, `"type"`, `"date"`, `"status"` from `RepairListActivity`, though `RepairDetailActivity` reads the full record from SQLite using `"repair_id"`.
-  - *Sends:* None (calls `finish()` back to `RepairListActivity`).
+  - *Sends:* No activity Intent (calls `finish()` back to `RepairListActivity`).
+  - *Broadcast (`ACTION_REPAIR_COMPLETED`):* `"vehicle_label"` (`String`), `"client_name"` (`String`).
+
+### 9. `StatisticsActivity` (`activity_statistics.xml`)
+- **Purpose:** Shows the total, completed, and in-progress repairs, the percentage of completed repairs, and the number of repairs per service type (`Vidange`, `Freins`, `Pneus`, `Diagnostic`, plus `Autres` for any other service name). Shows a French message if there are no repairs.
+- **Widgets:** `ScrollView`, `LinearLayout`, `TextView`, horizontal `ProgressBar` (`pbCompleted`).
+- **Intent Extras:**
+  - *Receives:* None.
+  - *Sends:* None.
+
+### `RepairCompletedReceiver` (`BroadcastReceiver`, no layout)
+- **Purpose:** Receives `com.emsi.garagemanager.ACTION_REPAIR_COMPLETED` and shows a "Véhicule prêt" notification with the vehicle and client name (`NotificationCompat`, with a `NotificationChannel` on API 26+). The broadcast is limited to the app with `setPackage(...)`, and the receiver is registered in code with `ContextCompat.RECEIVER_NOT_EXPORTED`, so it is not declared in the manifest.
+- **Intent Extras:**
+  - *Receives:* `"vehicle_label"` (`String`), `"client_name"` (`String`).
 
 ---
 
@@ -99,12 +118,16 @@ SplashActivity (2s delay)
                  ├── [Menu: Déconnexion] ──────────────────────► LoginActivity (clear task)
                  ├── [Button: Clients] ──► ClientListActivity
                  │                            └─► ClientDetailActivity ("client_id")
+                 │                                   ├── [Button: Appeler] ──► Phone dialer (ACTION_DIAL)
                  │                                   └─► AddRepairActivity ("client_id", optional "vehicle_id")
                  │                                          └─► RepairListActivity (CLEAR_TOP | SINGLE_TOP)
+                 ├── [Button: Statistiques] ──► StatisticsActivity
                  └── [Button: Interventions] ──► RepairListActivity
                                                     ├── [Menu: Nouvelle intervention] ──► ClientListActivity
                                                     ├── [Menu: Accueil] ────────────────► HomeActivity (CLEAR_TOP | SINGLE_TOP)
                                                     └── [Click / Popup: Modifier] ──────► RepairDetailActivity ("repair_id", ...)
+
+"Terminer" / "Marquer comme terminée" ──► broadcast ACTION_REPAIR_COMPLETED ──► RepairCompletedReceiver ──► notification
 ```
 
 ---
@@ -112,6 +135,8 @@ SplashActivity (2s delay)
 ## 5. Database (`DatabaseHelper`)
 
 Database file: `garagemanager.db` (`DATABASE_VERSION = 1`), foreign key constraints enabled via `db.setForeignKeyConstraintsEnabled(true)` in `onConfigure(...)`.
+
+**The database schema is unchanged:** the features added later (dialer, notifications, brands API, PDF, statistics) use the same 3 tables and the same version. Only two read-only statistics methods were added, and four seeded service names were changed to match the form (`Vidange`, `Freins`, `Pneus`, `Diagnostic`). Seed data is only inserted on a fresh install.
 
 ### Tables & Columns
 
@@ -155,6 +180,7 @@ Database file: `garagemanager.db` (`DATABASE_VERSION = 1`), foreign key constrai
 - **Vehicle CRUD:** `insertVehicle(Vehicle)`, `getAllVehicles()`, `getVehiclesByClientId(long)`, `getVehicleById(long)`, `updateVehicle(Vehicle)`, `deleteVehicle(long)`.
 - **Repair CRUD:** `insertRepair(Repair)`, `getAllRepairs()`, `getRepairsByStatus(String)`, `getRepairById(long)`, `updateRepair(Repair)`, `updateRepairStatus(long, String)`, `deleteRepair(long)`.
 - **Dashboard Counters & Date Helper:** `countRepairsByDate(String)`, `countRepairsByStatus(String)`, `getTodayDate()`.
+- **Statistics (read-only):** `countAllRepairs()` (`COUNT`), `countRepairsByService()` (`COUNT` + `GROUP BY`, returns a `HashMap<String, Integer>`).
 
 ---
 
@@ -167,17 +193,19 @@ mobile-dev-project/
 ├── app/
 │   ├── build.gradle.kts                                 # Module Gradle config (SDK 24/37, Java 11, deps)
 │   └── src/main/
-│       ├── AndroidManifest.xml                          # Declares all 8 activities and app theme
+│       ├── AndroidManifest.xml                          # Declares all 9 activities, permissions, and app theme
 │       ├── java/com/emsi/garagemanager/
 │       │   ├── SplashActivity.java                      # 2s splash screen redirecting to LoginActivity
 │       │   ├── LoginActivity.java                       # Login form with admin/1234 validation
-│       │   ├── HomeActivity.java                        # Dashboard counters, navigation, lifecycle logs, menu
+│       │   ├── HomeActivity.java                        # Dashboard, navigation, lifecycle logs, menu, notification permission
 │       │   ├── ClientListActivity.java                  # Searchable client ListView + add client dialog
-│       │   ├── ClientDetailActivity.java                # Client info, vehicle list, add vehicle, edit/delete client
+│       │   ├── ClientDetailActivity.java                # Client info, dial button, vehicles, brands API, edit/delete client
 │       │   ├── AddRepairActivity.java                   # New repair form with pickers and validation
-│       │   ├── RepairListActivity.java                  # Filterable repair ListView, PopupMenu, options menu
-│       │   ├── RepairDetailActivity.java                # Full repair details, complete/delete actions
-│       │   ├── DatabaseHelper.java                      # SQLiteOpenHelper schema, seeding, and CRUD methods
+│       │   ├── RepairListActivity.java                  # Filterable repair ListView, PopupMenu, options menu, broadcast
+│       │   ├── RepairDetailActivity.java                # Full repair details, complete/PDF/delete actions, broadcast
+│       │   ├── StatisticsActivity.java                  # Repair totals, completion percentage, counts per service
+│       │   ├── RepairCompletedReceiver.java             # BroadcastReceiver showing the "Véhicule prêt" notification
+│       │   ├── DatabaseHelper.java                      # SQLiteOpenHelper schema, seeding, CRUD, and statistics methods
 │       │   ├── Client.java                              # Client model (id, name, phone, vehicles)
 │       │   ├── Vehicle.java                             # Vehicle model (id, clientId, brand, model, plate)
 │       │   └── Repair.java                              # Repair model (id, clientId, vehicle, service, date, status...)
@@ -196,12 +224,13 @@ mobile-dev-project/
 │           │   ├── activity_login.xml                   # Login card form inside ScrollView
 │           │   ├── activity_home.xml                    # Dashboard welcome card, TableLayout counters, buttons
 │           │   ├── activity_client_list.xml             # Search bar, client ListView, add client button
-│           │   ├── activity_client_detail.xml           # Client card, vehicle ListView, add vehicle/repair buttons
+│           │   ├── activity_client_detail.xml           # Client card, dial button, vehicle ListView, add vehicle/repair buttons
 │           │   ├── activity_add_repair.xml              # Repair creation form (Spinner, RadioGroup, CheckBoxes...)
 │           │   ├── activity_repair_list.xml             # Status filter Spinner and repair ListView
 │           │   ├── activity_repair_detail.xml           # Repair details card and action buttons
+│           │   ├── activity_statistics.xml              # Statistics cards and horizontal ProgressBar
 │           │   ├── dialog_client.xml                    # AlertDialog layout for adding/editing a client
-│           │   ├── dialog_vehicle.xml                   # AlertDialog layout for adding a vehicle
+│           │   ├── dialog_vehicle.xml                   # AlertDialog layout for adding a vehicle (brand suggestions, ProgressBar)
 │           │   ├── list_item_card.xml                   # Single-TextView rounded card row for ArrayAdapter
 │           │   └── list_item_repair.xml                 # Repair row (vehicle, service, date, status, overflow menu)
 │           ├── menu/
@@ -211,7 +240,7 @@ mobile-dev-project/
 │           │   └── menu_repair_popup.xml                # Repair row PopupMenu (Modifier, Terminer, Supprimer)
 │           └── values/
 │               ├── colors.xml                           # Garage color palette (primary navy, accent orange, etc.)
-│               ├── strings.xml                          # All French UI strings, labels, errors, and dialogs
+│               ├── strings.xml                          # All French UI strings, labels, errors, dialogs, and local brand list
 │               ├── themes.xml                           # Light theme with DarkActionBar
 │               └── ../values-night/themes.xml           # Keeps consistent light ActionBar theme in dark mode
 └── gradle/
@@ -263,50 +292,37 @@ XML template:
 
 ## 9. Course Specification Checklist
 
-Status as of 2026-12-24. Items marked TODO are not yet in the code.
+Status as of 2026-12-27, checked against the code. All course requirements are done.
 
-| Requirement | Status | Notes / Planned Implementation |
+| Requirement | Status | Notes / Implementing Files |
 | :--- | :---: | :--- |
-| Multiple activities & Intents | **DONE** | 8 activities wired with explicit `Intent`s and `putExtra` (`username`, `client_id`, `vehicle_id`, `repair_id`, etc.) |
+| Multiple activities & Intents | **DONE** | 9 activities wired with explicit `Intent`s and `putExtra` (`username`, `client_id`, `vehicle_id`, `repair_id`, etc.) |
 | `ListView` & `ArrayAdapter` | **DONE** | Used in `ClientListActivity`, `ClientDetailActivity`, and `RepairListActivity` (custom `RepairAdapter`) |
 | Menus & Dialogs | **DONE** | Options menus (`menu_home`, `menu_client_detail`, `menu_repair_list`), `PopupMenu` (`menu_repair_popup`), `AlertDialog`, `DatePickerDialog`, `TimePickerDialog` |
 | SQLite & full CRUD | **DONE** | `DatabaseHelper` has full CRUD (`clients`, `vehicles`, `repairs`), though in the UI vehicles can currently only be added and listed, and repairs cannot be edited |
 | Input validation | **DONE** | Empty-field `setError` / `Toast` checks in `LoginActivity`, `ClientListActivity`, `ClientDetailActivity`, and `AddRepairActivity` |
-| `ProgressBar` with secondary thread for a long task | **TODO (assigned to \<classmate's name\>)** | Loading car brands from the API in the "Ajouter un véhicule" dialog on a background thread while showing a `ProgressBar` |
-| REST API consumption with JSON & connection-error handling | **TODO (assigned to \<classmate's name\>)** | Fetching vehicle brands from the NHTSA vPIC REST API (`org.json`) with connection-error handling and a local fallback list |
-| Implicit `Intent` | **TODO (assigned to \<classmate's name\>)** | Adding an "Appeler" button in `ClientDetailActivity` using `Intent.ACTION_DIAL` to dial the client's phone number |
-| `BroadcastReceiver` + native Android API (notifications) | **TODO (assigned to \<classmate's name\>)** | Adding `RepairCompletedReceiver` and sending a "Véhicule prêt" notification when a repair is completed |
-| Runtime / manifest permissions | **TODO (assigned to \<classmate's name\>)** | Declaring `INTERNET`, `ACCESS_NETWORK_STATE`, and `POST_NOTIFICATIONS` (with runtime permission request on Android 13+) |
-| Extra (not in the spec): PDF export | **TODO (assigned to \<classmate's name\>)** | Simple PDF export of a repair summary in `RepairDetailActivity` using `android.graphics.pdf.PdfDocument` |
-| Extra (not in the spec): Statistics screen | **TODO (assigned to \<classmate's name\>)** | Simple statistics screen displaying text counters and a horizontal `ProgressBar` |
+| `ProgressBar` with secondary thread for a long task | **DONE** | `ClientDetailActivity.java`, `dialog_vehicle.xml`: brands loaded in a background `Thread`, `ProgressBar` visible during loading, UI updated with `runOnUiThread` |
+| REST API consumption with JSON & connection-error handling | **DONE** | `ClientDetailActivity.java`, `strings.xml` (`default_brands`): NHTSA vPIC API with `HttpURLConnection` and `org.json`; `Toast` and local list if there is no network, a timeout, an HTTP error, or invalid JSON |
+| Implicit `Intent` | **DONE** | `ClientDetailActivity.java`, `activity_client_detail.xml`: **Appeler** button using `Intent.ACTION_DIAL` |
+| `BroadcastReceiver` | **DONE** | `RepairCompletedReceiver.java`, registered in `RepairListActivity.java` and `RepairDetailActivity.java` |
+| Native Android API (notifications) | **DONE** | `RepairCompletedReceiver.java`: "Véhicule prêt" notification with `NotificationChannel` and `NotificationCompat` |
+| Runtime / manifest permissions | **DONE** | `AndroidManifest.xml`: `INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`; runtime request in `HomeActivity.java` (Android 13+) |
+| Extra (not in the spec): PDF export | **DONE (extra)** | `RepairDetailActivity.java`, `activity_repair_detail.xml`: one-page summary with `PdfDocument` |
+| Extra (not in the spec): Statistics screen | **DONE (extra)** | `StatisticsActivity.java`, `activity_statistics.xml`, `DatabaseHelper.java`: counters and horizontal `ProgressBar` |
 
 ---
 
-## 10. Current Tasks (Assigned to \<classmate's name\>)
+## 10. Remaining Tasks
 
-1. **`ProgressBar` + Secondary Thread + NHTSA vPIC REST API (Car Brands in "Ajouter un véhicule")**
-   - Fetch car brands as JSON from the NHTSA vPIC API on a background thread (`ExecutorService` / `Thread` + `Handler`) while displaying a `ProgressBar`, with connection-error handling and a local fallback list, inside the "Ajouter un véhicule" dialog.
-   - *Likely files:* `AndroidManifest.xml`, `ClientDetailActivity.java`, `dialog_vehicle.xml`, `strings.xml` (and optionally a helper class for the NHTSA API client).
+These are improvements; `DatabaseHelper` already has the methods, only the UI is missing.
 
-2. **Implicit `Intent`: "Appeler" Button in `ClientDetailActivity`**
-   - Add an "Appeler" button in `ClientDetailActivity` that launches `Intent.ACTION_DIAL` with `Uri.parse("tel:" + client.getPhone())`.
-   - *Likely files:* `ClientDetailActivity.java`, `activity_client_detail.xml`, `strings.xml`.
+1. **Edit / delete a vehicle in the UI**
+   - Vehicles can currently only be added and listed. `updateVehicle(Vehicle)` and `deleteVehicle(long)` exist but are not called from any screen.
+   - *Likely files:* `ClientDetailActivity.java`, `dialog_vehicle.xml`, `strings.xml`.
 
-3. **`BroadcastReceiver` + Notifications (`RepairCompletedReceiver` — "Véhicule prêt")**
-   - Create `RepairCompletedReceiver` (`BroadcastReceiver`), broadcast an event when a repair status changes to `"Terminée"`, and display a `"Véhicule prêt"` notification using `NotificationCompat` / `NotificationManager` (with notification channel for API 26+).
-   - *Likely files:* New `RepairCompletedReceiver.java`, `AndroidManifest.xml`, `RepairListActivity.java`, `RepairDetailActivity.java`, `strings.xml`.
-
-4. **Permissions (`INTERNET`, `ACCESS_NETWORK_STATE`, `POST_NOTIFICATIONS`)**
-   - Declare `INTERNET`, `ACCESS_NETWORK_STATE`, and `POST_NOTIFICATIONS` in `AndroidManifest.xml`, and request `POST_NOTIFICATIONS` at runtime on Android 13+ (API 33+) before posting notifications.
-   - *Likely files:* `AndroidManifest.xml`, `HomeActivity.java` or `RepairListActivity.java` / `RepairDetailActivity.java`, `strings.xml`.
-
-5. **Extra: Simple PDF Export in `RepairDetailActivity` (`PdfDocument`)**
-   - Add an export button in `RepairDetailActivity` that generates a single-page PDF summary of the intervention using `android.graphics.pdf.PdfDocument` and saves/shares it.
-   - *Likely files:* `RepairDetailActivity.java`, `activity_repair_detail.xml`, `strings.xml` (and `AndroidManifest.xml` / `res/xml/` `FileProvider` if sharing the generated PDF).
-
-6. **Extra: Simple Statistics Screen**
-   - Add a dedicated statistics screen showing repair text counters alongside a horizontal `ProgressBar` (e.g., completion ratio) computed from `DatabaseHelper`, reachable from `HomeActivity`.
-   - *Likely files:* New `StatsActivity.java` (or similar), new `activity_stats.xml`, `AndroidManifest.xml`, `HomeActivity.java`, `activity_home.xml` or `menu_home.xml`, `DatabaseHelper.java`, `strings.xml`.
+2. **Edit a repair in the UI**
+   - The **Modifier** item of the repair `PopupMenu` only opens `RepairDetailActivity`, where the fields cannot be changed. `updateRepair(Repair)` exists but is not called from any screen.
+   - *Likely files:* `RepairListActivity.java`, `RepairDetailActivity.java` or `AddRepairActivity.java`, `strings.xml`.
 
 ---
 
