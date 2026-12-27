@@ -13,6 +13,7 @@ import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -21,6 +22,7 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
@@ -38,7 +40,15 @@ public class ClientListActivity extends AppCompatActivity {
         setContentView(R.layout.activity_client_list);
         setTitle(R.string.title_client_list);
 
+        // Affiche la flèche de retour dans l'ActionBar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT)) {
+            return;
+        }
 
         etSearchClient = findViewById(R.id.etSearchClient);
         ListView lvClients = findViewById(R.id.lvClients);
@@ -95,6 +105,16 @@ public class ClientListActivity extends AppCompatActivity {
                 ? etSearchClient.getText().toString()
                 : "";
         filterClients(currentQuery);
+    }
+
+    // Flèche de retour : ferme l'écran et revient au précédent
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override

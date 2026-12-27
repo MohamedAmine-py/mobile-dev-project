@@ -8,9 +8,11 @@
 package com.emsi.garagemanager;
 
 import android.os.Bundle;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.HashMap;
 
@@ -24,8 +26,26 @@ public class StatisticsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_statistics);
         setTitle(R.string.title_statistics);
 
+        // Affiche la flèche de retour dans l'ActionBar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN)) {
+            return;
+        }
         showStatistics();
+    }
+
+    // Flèche de retour : ferme l'écran et revient au précédent
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override

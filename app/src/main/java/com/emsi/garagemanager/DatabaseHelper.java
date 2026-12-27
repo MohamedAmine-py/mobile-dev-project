@@ -26,7 +26,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DATE_PATTERN = "dd/MM/yyyy";
 
     private static final String DATABASE_NAME = "garagemanager.db";
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2;
 
     // Table clients
     private static final String TABLE_CLIENTS = "clients";
@@ -54,6 +54,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String COL_REPAIR_TIME = "time";
     private static final String COL_REPAIR_DESCRIPTION = "description";
     private static final String COL_REPAIR_STATUS = "status";
+    private static final String COL_REPAIR_MECHANIC_ID = "mechanic_id";
+
+    // Tables ajoutées dans la version 2
+    private static final String TABLE_EMPLOYEES = "employees";
+    private static final String TABLE_PARTS = "parts";
+    private static final String TABLE_MOVEMENTS = "stock_movements";
 
     public DatabaseHelper(Context context) {
         super(context, DATABASE_NAME, null, DATABASE_VERSION);
@@ -98,16 +104,66 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(createClientsTable);
         db.execSQL(createVehiclesTable);
         db.execSQL(createRepairsTable);
+        createVersion2(db);
 
         seedInitialData(db);
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_REPAIRS);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_VEHICLES);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_CLIENTS);
-        onCreate(db);
+        // On ajoute seulement les nouveautés : les anciennes données sont conservées
+        if (oldVersion < 2) {
+            createVersion2(db);
+        }
+    }
+
+    // Version 2 : employés, pièces, mouvements de stock et mécanicien d'une intervention
+    private void createVersion2(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE " + TABLE_EMPLOYEES + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "last_name TEXT NOT NULL, "
+                + "first_name TEXT NOT NULL, "
+                + "phone TEXT NOT NULL, "
+                + "email TEXT NOT NULL, "
+                + "address TEXT NOT NULL, "
+                + "role TEXT NOT NULL, "
+                + "hire_date TEXT NOT NULL, "
+                + "salary REAL NOT NULL, "
+                + "active INTEGER NOT NULL, "
+                + "username TEXT UNIQUE, "
+                + "password TEXT)");
+
+        // CHECK : la base refuse elle-même une quantité négative
+        db.execSQL("CREATE TABLE " + TABLE_PARTS + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "name TEXT NOT NULL, "
+                + "sku TEXT NOT NULL COLLATE NOCASE UNIQUE, "
+                + "category TEXT NOT NULL, "
+                + "brand TEXT NOT NULL, "
+                + "description TEXT NOT NULL, "
+                + "quantity INTEGER NOT NULL CHECK(quantity >= 0), "
+                + "min_quantity INTEGER NOT NULL, "
+                + "buy_price REAL NOT NULL, "
+                + "sell_price REAL NOT NULL, "
+                + "supplier TEXT NOT NULL, "
+                + "location TEXT NOT NULL, "
+                + "created_at TEXT NOT NULL)");
+
+        // SET NULL + noms copiés : l'historique reste lisible après une suppression
+        db.execSQL("CREATE TABLE " + TABLE_MOVEMENTS + " ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "part_id INTEGER REFERENCES " + TABLE_PARTS + "(id) ON DELETE SET NULL, "
+                + "part_name TEXT NOT NULL, "
+                + "type TEXT NOT NULL, "
+                + "quantity INTEGER NOT NULL, "
+                + "date_time TEXT NOT NULL, "
+                + "employee_id INTEGER REFERENCES " + TABLE_EMPLOYEES + "(id) ON DELETE SET NULL, "
+                + "employee_name TEXT NOT NULL, "
+                + "reason TEXT NOT NULL, "
+                + "repair_id INTEGER REFERENCES " + TABLE_REPAIRS + "(id) ON DELETE SET NULL)");
+
+        db.execSQL("ALTER TABLE " + TABLE_REPAIRS + " ADD COLUMN " + COL_REPAIR_MECHANIC_ID
+                + " INTEGER REFERENCES " + TABLE_EMPLOYEES + "(id) ON DELETE SET NULL");
     }
 
     private void seedInitialData(SQLiteDatabase db) {
@@ -559,8 +615,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String time = cursor.getString(cursor.getColumnIndexOrThrow(COL_REPAIR_TIME));
         String description = cursor.getString(cursor.getColumnIndexOrThrow(COL_REPAIR_DESCRIPTION));
         String status = cursor.getString(cursor.getColumnIndexOrThrow(COL_REPAIR_STATUS));
-        return new Repair(id, clientId, vehicleLabel, clientName, serviceType,
+        Repair repair = new Repair(id, clientId, vehicleLabel, clientName, serviceType,
                 parts, date, time, description, status);
+        // getLong retourne 0 si aucun mécanicien n'est affecté (NULL)
+        repair.setMechanicId(cursor.getLong(cursor.getColumnIndexOrThrow(COL_REPAIR_MECHANIC_ID)));
+        return repair;
+    }
+
+    // mechanicId = 0 pour retirer le mécanicien
+    public void setRepairMechanic(long repairId, long mechanicId) {
+        ContentValues values = new ContentValues();
+        values.put(COL_REPAIR_MECHANIC_ID, idOrNull(mechanicId));
+        getWritableDatabase().update(TABLE_REPAIRS, values, "id = ?",
+                new String[]{String.valueOf(repairId)});
     }
 
     // --- Compteurs pour le tableau de bord ---
@@ -629,6 +696,366 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
         return counts;
+    }
+
+    // --- Pièces du stock ---
+
+    // Recherche par nom ou référence ; category vide = toutes
+    // sort : 0 = nom, 1 = quantité, 2 = prix de vente
+    public ArrayList<Part> getParts(String search, String category, int sort) {
+        String[] orders = {"name COLLATE NOCASE", "quantity", "sell_price"};
+        String like = "%" + search.trim() + "%";
+        ArrayList<Part> parts = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT * FROM " + TABLE_PARTS
+                        + " WHERE (name LIKE ? OR sku LIKE ?) AND (? = '' OR category = ?)"
+                        + " ORDER BY " + orders[sort],
+                new String[]{like, like, category, category});
+        try {
+            while (cursor.moveToNext()) {
+                parts.add(readPart(cursor));
+            }
+        } finally {
+            cursor.close();
+        }
+        return parts;
+    }
+
+    public Part getPartById(long id) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT * FROM " + TABLE_PARTS + " WHERE id = ?",
+                new String[]{String.valueOf(id)});
+        try {
+            return cursor.moveToFirst() ? readPart(cursor) : null;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    public ArrayList<String> getPartCategories() {
+        ArrayList<String> categories = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT DISTINCT category FROM " + TABLE_PARTS + " ORDER BY category", null);
+        try {
+            while (cursor.moveToNext()) {
+                categories.add(cursor.getString(0));
+            }
+        } finally {
+            cursor.close();
+        }
+        return categories;
+    }
+
+    // Vrai si une autre pièce utilise déjà cette référence
+    public boolean skuExists(String sku, long exceptId) {
+        return count("SELECT COUNT(*) FROM " + TABLE_PARTS + " WHERE sku = ? AND id <> ?",
+                sku, String.valueOf(exceptId)) > 0;
+    }
+
+    // Ajoute la pièce avec un stock à 0, puis une entrée "stock initial" si besoin
+    public void insertPart(Part part, StockMovement initialStock) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = partValues(part);
+            values.put("quantity", 0);
+            values.put("created_at", getTodayDate());
+            part.setId(db.insertOrThrow(TABLE_PARTS, null, values));
+            if (initialStock.getQuantity() > 0) {
+                initialStock.setPartId(part.getId());
+                addMovement(initialStock);
+            }
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // Ne modifie pas la quantité : elle change seulement avec un mouvement
+    public void updatePart(Part part) {
+        getWritableDatabase().update(TABLE_PARTS, partValues(part), "id = ?",
+                new String[]{String.valueOf(part.getId())});
+    }
+
+    public void deletePart(long id) {
+        getWritableDatabase().delete(TABLE_PARTS, "id = ?", new String[]{String.valueOf(id)});
+    }
+
+    // Retourne : références, quantité totale, valeur (prix d'achat), ruptures, stocks faibles
+    public double[] getStockTotals() {
+        double[] totals = new double[5];
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT COUNT(*), SUM(quantity), SUM(quantity * buy_price), "
+                        + "SUM(quantity = 0), SUM(quantity > 0 AND quantity <= min_quantity) FROM "
+                        + TABLE_PARTS, null);
+        try {
+            if (cursor.moveToFirst()) {
+                for (int i = 0; i < totals.length; i++) {
+                    totals[i] = cursor.getDouble(i);
+                }
+            }
+        } finally {
+            cursor.close();
+        }
+        return totals;
+    }
+
+    private ContentValues partValues(Part part) {
+        ContentValues values = new ContentValues();
+        values.put("name", part.getName());
+        values.put("sku", part.getSku());
+        values.put("category", part.getCategory());
+        values.put("brand", part.getBrand());
+        values.put("description", part.getDescription());
+        values.put("min_quantity", part.getMinQuantity());
+        values.put("buy_price", part.getBuyPrice());
+        values.put("sell_price", part.getSellPrice());
+        values.put("supplier", part.getSupplier());
+        values.put("location", part.getLocation());
+        return values;
+    }
+
+    private Part readPart(Cursor cursor) {
+        Part part = new Part();
+        part.setId(cursor.getLong(cursor.getColumnIndexOrThrow("id")));
+        part.setName(text(cursor, "name"));
+        part.setSku(text(cursor, "sku"));
+        part.setCategory(text(cursor, "category"));
+        part.setBrand(text(cursor, "brand"));
+        part.setDescription(text(cursor, "description"));
+        part.setQuantity(cursor.getInt(cursor.getColumnIndexOrThrow("quantity")));
+        part.setMinQuantity(cursor.getInt(cursor.getColumnIndexOrThrow("min_quantity")));
+        part.setBuyPrice(cursor.getDouble(cursor.getColumnIndexOrThrow("buy_price")));
+        part.setSellPrice(cursor.getDouble(cursor.getColumnIndexOrThrow("sell_price")));
+        part.setSupplier(text(cursor, "supplier"));
+        part.setLocation(text(cursor, "location"));
+        part.setCreatedAt(text(cursor, "created_at"));
+        return part;
+    }
+
+    // --- Mouvements de stock ---
+
+    // Seule méthode qui change une quantité. Transaction : la quantité et l'historique
+    // sont enregistrés ensemble, ou pas du tout. Retourne false si le stock est insuffisant.
+    public boolean addMovement(StockMovement movement) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Part part = getPartById(movement.getPartId());
+            if (part == null || part.getQuantity() + movement.getQuantity() < 0) {
+                return false;
+            }
+            // Un retour ne peut pas dépasser la quantité utilisée dans l'intervention
+            if (movement.getRepairId() > 0 && movement.getQuantity()
+                    > getUsedQuantity(movement.getRepairId(), part.getId())) {
+                return false;
+            }
+
+            ContentValues partValues = new ContentValues();
+            partValues.put("quantity", part.getQuantity() + movement.getQuantity());
+            db.update(TABLE_PARTS, partValues, "id = ?",
+                    new String[]{String.valueOf(part.getId())});
+
+            ContentValues values = new ContentValues();
+            values.put("part_id", part.getId());
+            values.put("part_name", part.getName());
+            values.put("type", movement.getType());
+            values.put("quantity", movement.getQuantity());
+            values.put("date_time", new SimpleDateFormat(
+                    DATE_PATTERN + " HH:mm", Locale.getDefault()).format(new Date()));
+            values.put("employee_id", idOrNull(movement.getEmployeeId()));
+            values.put("employee_name", movement.getEmployeeName());
+            values.put("reason", movement.getReason());
+            values.put("repair_id", idOrNull(movement.getRepairId()));
+            db.insertOrThrow(TABLE_MOVEMENTS, null, values);
+
+            db.setTransactionSuccessful();
+            return true;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    public ArrayList<StockMovement> getAllMovements() {
+        return readMovements("id > ?", 0);
+    }
+
+    public ArrayList<StockMovement> getMovementsByPart(long partId) {
+        return readMovements("part_id = ?", partId);
+    }
+
+    public ArrayList<StockMovement> getMovementsByEmployee(long employeeId) {
+        return readMovements("employee_id = ?", employeeId);
+    }
+
+    private ArrayList<StockMovement> readMovements(String where, long value) {
+        ArrayList<StockMovement> movements = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT * FROM " + TABLE_MOVEMENTS + " WHERE " + where + " ORDER BY id DESC",
+                new String[]{String.valueOf(value)});
+        try {
+            while (cursor.moveToNext()) {
+                StockMovement movement = new StockMovement();
+                movement.setPartName(text(cursor, "part_name"));
+                movement.setType(text(cursor, "type"));
+                movement.setQuantity(cursor.getInt(cursor.getColumnIndexOrThrow("quantity")));
+                movement.setDateTime(text(cursor, "date_time"));
+                movement.setEmployeeName(text(cursor, "employee_name"));
+                movement.setReason(text(cursor, "reason"));
+                movements.add(movement);
+            }
+        } finally {
+            cursor.close();
+        }
+        return movements;
+    }
+
+    // Quantité d'une pièce utilisée dans une intervention (sorties moins retours)
+    public int getUsedQuantity(long repairId, long partId) {
+        return -count("SELECT COALESCE(SUM(quantity), 0) FROM " + TABLE_MOVEMENTS
+                        + " WHERE repair_id = ? AND part_id = ?",
+                String.valueOf(repairId), String.valueOf(partId));
+    }
+
+    // Pièces utilisées dans une intervention ; quantity contient ici la quantité utilisée.
+    // id = 0 si la pièce a été supprimée du stock depuis.
+    public ArrayList<Part> getUsedParts(long repairId) {
+        ArrayList<Part> parts = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT part_id, part_name, -SUM(quantity) FROM " + TABLE_MOVEMENTS
+                        + " WHERE repair_id = ? GROUP BY COALESCE(part_id, part_name)"
+                        + " HAVING SUM(quantity) < 0",
+                new String[]{String.valueOf(repairId)});
+        try {
+            while (cursor.moveToNext()) {
+                Part part = new Part();
+                part.setId(cursor.getLong(0));
+                part.setName(cursor.getString(1));
+                part.setQuantity(cursor.getInt(2));
+                parts.add(part);
+            }
+        } finally {
+            cursor.close();
+        }
+        return parts;
+    }
+
+    // --- Employés ---
+
+    // role vide = tous ; active : 1 = actifs, 0 = inactifs, -1 = tous
+    public ArrayList<Employee> getEmployees(String search, String role, int active) {
+        String like = "%" + search.trim() + "%";
+        String activeText = String.valueOf(active);
+        ArrayList<Employee> employees = new ArrayList<>();
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT * FROM " + TABLE_EMPLOYEES
+                        + " WHERE (first_name || ' ' || last_name) LIKE ?"
+                        + " AND (? = '' OR role = ?)"
+                        + " AND (? = '-1' OR active = CAST(? AS INTEGER))"
+                        + " ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE",
+                new String[]{like, role, role, activeText, activeText});
+        try {
+            while (cursor.moveToNext()) {
+                employees.add(readEmployee(cursor));
+            }
+        } finally {
+            cursor.close();
+        }
+        return employees;
+    }
+
+    public Employee getEmployeeById(long id) {
+        return findEmployee("id = ?", String.valueOf(id));
+    }
+
+    // Retourne l'employé si le compte est actif et le mot de passe correct, sinon null
+    public Employee login(String username, String password) {
+        Employee employee = findEmployee("username = ?", username);
+        if (employee != null && employee.isActive()
+                && PasswordUtil.check(password, employee.getPasswordHash())) {
+            return employee;
+        }
+        return null;
+    }
+
+    public boolean usernameExists(String username, long exceptId) {
+        return count("SELECT COUNT(*) FROM " + TABLE_EMPLOYEES
+                + " WHERE username = ? AND id <> ?", username, String.valueOf(exceptId)) > 0;
+    }
+
+    // Ajoute l'employé si son id vaut 0, sinon le modifie
+    public void saveEmployee(Employee employee) {
+        ContentValues values = new ContentValues();
+        values.put("last_name", employee.getLastName());
+        values.put("first_name", employee.getFirstName());
+        values.put("phone", employee.getPhone());
+        values.put("email", employee.getEmail());
+        values.put("address", employee.getAddress());
+        values.put("role", employee.getRole());
+        values.put("hire_date", employee.getHireDate());
+        values.put("salary", employee.getSalary());
+        values.put("active", employee.isActive() ? 1 : 0);
+        values.put("username", employee.getUsername());
+        values.put("password", employee.getPasswordHash());
+
+        SQLiteDatabase db = getWritableDatabase();
+        if (employee.getId() == 0) {
+            employee.setId(db.insertOrThrow(TABLE_EMPLOYEES, null, values));
+        } else {
+            db.update(TABLE_EMPLOYEES, values, "id = ?",
+                    new String[]{String.valueOf(employee.getId())});
+        }
+    }
+
+    public void deleteEmployee(long id) {
+        getWritableDatabase().delete(TABLE_EMPLOYEES, "id = ?", new String[]{String.valueOf(id)});
+    }
+
+    private Employee findEmployee(String where, String value) {
+        Cursor cursor = getReadableDatabase().rawQuery(
+                "SELECT * FROM " + TABLE_EMPLOYEES + " WHERE " + where, new String[]{value});
+        try {
+            return cursor.moveToFirst() ? readEmployee(cursor) : null;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    private Employee readEmployee(Cursor cursor) {
+        Employee employee = new Employee();
+        employee.setId(cursor.getLong(cursor.getColumnIndexOrThrow("id")));
+        employee.setLastName(text(cursor, "last_name"));
+        employee.setFirstName(text(cursor, "first_name"));
+        employee.setPhone(text(cursor, "phone"));
+        employee.setEmail(text(cursor, "email"));
+        employee.setAddress(text(cursor, "address"));
+        employee.setRole(text(cursor, "role"));
+        employee.setHireDate(text(cursor, "hire_date"));
+        employee.setSalary(cursor.getDouble(cursor.getColumnIndexOrThrow("salary")));
+        employee.setActive(cursor.getInt(cursor.getColumnIndexOrThrow("active")) == 1);
+        employee.setUsername(text(cursor, "username"));
+        employee.setPasswordHash(text(cursor, "password"));
+        return employee;
+    }
+
+    // --- Petites méthodes utilitaires ---
+
+    private String text(Cursor cursor, String column) {
+        return cursor.getString(cursor.getColumnIndexOrThrow(column));
+    }
+
+    private int count(String sql, String... args) {
+        Cursor cursor = getReadableDatabase().rawQuery(sql, args);
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 0;
+        } finally {
+            cursor.close();
+        }
+    }
+
+    // Une clé étrangère vide doit être NULL et non 0
+    private Long idOrNull(long id) {
+        return id > 0 ? id : null;
     }
 
     public static String getTodayDate() {

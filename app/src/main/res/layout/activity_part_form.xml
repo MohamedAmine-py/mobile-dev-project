@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : activity_part_form.xml
+ Description : Formulaire d'ajout et de modification d'une pièce.
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<!-- fitsSystemWindows : évite que le contenu passe sous la barre de titre (Android récent) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout style="@style/GarageCard">
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_name" />
+
+            <EditText
+                android:id="@+id/etPartName"
+                style="@style/GarageField" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_sku" />
+
+            <EditText
+                android:id="@+id/etPartSku"
+                style="@style/GarageField"
+                android:inputType="textCapCharacters" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_category" />
+
+            <EditText
+                android:id="@+id/etPartCategory"
+                style="@style/GarageField"
+                android:hint="@string/hint_part_category" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_brand" />
+
+            <EditText
+                android:id="@+id/etPartBrand"
+                style="@style/GarageField" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_description" />
+
+            <EditText
+                android:id="@+id/etPartDescription"
+                style="@style/GarageField" />
+
+            <TextView
+                android:id="@+id/etPartQuantityLabel"
+                style="@style/GarageLabel"
+                android:text="@string/label_part_quantity" />
+
+            <EditText
+                android:id="@+id/etPartQuantity"
+                style="@style/GarageField"
+                android:inputType="number"
+                android:maxLength="6" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_min" />
+
+            <EditText
+                android:id="@+id/etPartMin"
+                style="@style/GarageField"
+                android:inputType="number"
+                android:maxLength="6" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_buy" />
+
+            <EditText
+                android:id="@+id/etPartBuyPrice"
+                style="@style/GarageField"
+                android:inputType="numberDecimal"
+                android:maxLength="10" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_sell" />
+
+            <EditText
+                android:id="@+id/etPartSellPrice"
+                style="@style/GarageField"
+                android:inputType="numberDecimal"
+                android:maxLength="10" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_supplier" />
+
+            <EditText
+                android:id="@+id/etPartSupplier"
+                style="@style/GarageField" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_part_location" />
+
+            <EditText
+                android:id="@+id/etPartLocation"
+                style="@style/GarageField" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSavePart"
+                style="@style/GarageButton"
+                android:text="@string/btn_save" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

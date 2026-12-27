@@ -49,7 +49,16 @@ public class RepairListActivity extends AppCompatActivity {
         setContentView(R.layout.activity_repair_list);
         setTitle(R.string.title_repair_list);
 
+        // Affiche la flèche de retour dans l'ActionBar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT,
+                Employee.ROLE_MECHANIC)) {
+            return;
+        }
 
         Spinner spinnerStatusFilter = findViewById(R.id.spinnerStatusFilter);
         ListView lvRepairs = findViewById(R.id.lvRepairs);
@@ -142,6 +151,15 @@ public class RepairListActivity extends AppCompatActivity {
         } else {
             filteredRepairs.addAll(dbHelper.getAllRepairs());
         }
+        // Un mécanicien voit seulement les interventions qui lui sont affectées
+        if (Session.hasRole(this, Employee.ROLE_MECHANIC)) {
+            long mechanicId = Session.getEmployeeId(this);
+            for (int i = filteredRepairs.size() - 1; i >= 0; i--) {
+                if (filteredRepairs.get(i).getMechanicId() != mechanicId) {
+                    filteredRepairs.remove(i);
+                }
+            }
+        }
         adapter.notifyDataSetChanged();
     }
 
@@ -165,6 +183,8 @@ public class RepairListActivity extends AppCompatActivity {
         if (DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus())) {
             popupMenu.getMenu().findItem(R.id.popup_complete).setEnabled(false);
         }
+        // Seul l'administrateur peut supprimer une intervention
+        popupMenu.getMenu().findItem(R.id.popup_delete).setVisible(Session.isAdmin(this));
         popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
@@ -216,13 +236,19 @@ public class RepairListActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_repair_list, menu);
+        menu.findItem(R.id.action_new_repair).setVisible(
+                Session.hasRole(this, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT));
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_new_repair) {
+        if (id == android.R.id.home) {
+            // Flèche de retour : ferme l'écran et revient au précédent
+            finish();
+            return true;
+        } else if (id == R.id.action_new_repair) {
             startActivity(new Intent(RepairListActivity.this, ClientListActivity.class));
             return true;
         } else if (id == R.id.action_home) {
@@ -266,10 +292,11 @@ public class RepairListActivity extends AppCompatActivity {
             tvDate.setText(repair.getDate());
             tvStatus.setText(repair.getStatus());
 
-            int statusColorRes = DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus())
-                    ? R.color.status_done
-                    : R.color.status_in_progress;
-            tvStatus.setTextColor(ContextCompat.getColor(getContext(), statusColorRes));
+            // Badge vert si l'intervention est terminée, orange sinon
+            tvStatus.setBackgroundResource(
+                    DatabaseHelper.STATUS_COMPLETED.equals(repair.getStatus())
+                            ? R.drawable.bg_status_done
+                            : R.drawable.bg_status_in_progress);
 
             ivMenu.setOnClickListener(new View.OnClickListener() {
                 @Override

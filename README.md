@@ -25,11 +25,26 @@ Hard-coded test credentials in `LoginActivity.java`:
 - **Username:** `admin`
 - **Password:** `1234`
 
+This is the administrator. Employee accounts are created in the **Employés** screen; their passwords are stored hashed (`PasswordUtil`).
+
+| Role | Screens |
+| :--- | :--- |
+| Administrateur | Everything |
+| Mécanicien | Own repairs (use / return parts), stock (read only) |
+| Vendeur | Stock and its own sales |
+| Assistant | Clients and repairs (no deletion) |
+
+The signed-in user is kept in `Session` (`SharedPreferences`). Each screen calls `Session.checkAccess(...)` in `onCreate` and closes if the role is not allowed.
+
 ---
 
 ## 3. Screen-by-Screen Feature List
 
-All 9 activities are declared in `app/src/main/AndroidManifest.xml` and display a French title in the ActionBar.
+All 16 activities are declared in `app/src/main/AndroidManifest.xml` and display a French title in the ActionBar.
+
+**Back arrow:** every screen except `SplashActivity`, `LoginActivity`, and `HomeActivity` shows a back arrow in the ActionBar, which closes the screen with `finish()`.
+
+**UI improvements:** consistent spacing, cards, and button colors on all screens; icons and colored counters on the home screen; colored status badges in the repair list; centered empty-list messages; a two-column landscape layout for `ClientDetailActivity` (`layout-land/`), and scrollable dialogs.
 
 **Manifest permissions:** `INTERNET` and `ACCESS_NETWORK_STATE` (car brands API), `POST_NOTIFICATIONS` (requested at runtime by `HomeActivity` on Android 13+). The dial button and the PDF export need no permission.
 
@@ -102,6 +117,13 @@ All 9 activities are declared in `app/src/main/AndroidManifest.xml` and display 
   - *Receives:* None.
   - *Sends:* None.
 
+### 10. Stock: `StockActivity`, `PartDetailActivity`, `PartFormActivity`, `StockHistoryActivity`
+- **Purpose:** Stock summary (references, quantity, value, out of stock, low stock), search by name or SKU, category filter, sorting, and add / edit / delete of parts. A quantity only changes through a movement (`Entrée`, `Vente`, `Sortie`, `Ajustement`, `Retour`) recorded with date, employee, and reason. A negative stock is refused, and an alert is shown when the minimum is reached.
+- **Repairs:** `RepairDetailActivity` can assign a mechanic, use a part (removed from the stock), or return it. Changing or deleting a repair never removes parts a second time.
+
+### 11. Employees: `EmployeeListActivity`, `EmployeeDetailActivity`, `EmployeeFormActivity`
+- **Purpose:** Employee counts, search, filters by role and status, add / edit / delete, optional login account, and the activity of each employee (assigned repairs and stock movements). Administrator only.
+
 ### `RepairCompletedReceiver` (`BroadcastReceiver`, no layout)
 - **Purpose:** Receives `com.emsi.garagemanager.ACTION_REPAIR_COMPLETED` and shows a "Véhicule prêt" notification with the vehicle and client name (`NotificationCompat`, with a `NotificationChannel` on API 26+). The broadcast is limited to the app with `setPackage(...)`, and the receiver is registered in code with `ContextCompat.RECEIVER_NOT_EXPORTED`, so it is not declared in the manifest.
 - **Intent Extras:**
@@ -121,6 +143,8 @@ SplashActivity (2s delay)
                  │                                   ├── [Button: Appeler] ──► Phone dialer (ACTION_DIAL)
                  │                                   └─► AddRepairActivity ("client_id", optional "vehicle_id")
                  │                                          └─► RepairListActivity (CLEAR_TOP | SINGLE_TOP)
+                 ├── [Button: Stock] ──► StockActivity ──► PartDetailActivity / PartFormActivity / StockHistoryActivity
+                 ├── [Button: Employés] ──► EmployeeListActivity ──► EmployeeDetailActivity / EmployeeFormActivity
                  ├── [Button: Statistiques] ──► StatisticsActivity
                  └── [Button: Interventions] ──► RepairListActivity
                                                     ├── [Menu: Nouvelle intervention] ──► ClientListActivity
@@ -134,9 +158,9 @@ SplashActivity (2s delay)
 
 ## 5. Database (`DatabaseHelper`)
 
-Database file: `garagemanager.db` (`DATABASE_VERSION = 1`), foreign key constraints enabled via `db.setForeignKeyConstraintsEnabled(true)` in `onConfigure(...)`.
+Database file: `garagemanager.db` (`DATABASE_VERSION = 2`), foreign key constraints enabled via `db.setForeignKeyConstraintsEnabled(true)` in `onConfigure(...)`.
 
-**The database schema is unchanged:** the features added later (dialer, notifications, brands API, PDF, statistics) use the same 3 tables and the same version. Only two read-only statistics methods were added, and four seeded service names were changed to match the form (`Vidange`, `Freins`, `Pneus`, `Diagnostic`). Seed data is only inserted on a fresh install.
+**Version 2** adds 3 tables (`employees`, `parts`, `stock_movements`) and the optional column `repairs.mechanic_id`. `onUpgrade` only adds them, so existing data is kept. `DatabaseHelper.addMovement(...)` is the only method that changes a quantity; it uses a transaction. Seed data is only inserted on a fresh install, and the new tables start empty.
 
 ### Tables & Columns
 
@@ -161,6 +185,10 @@ Database file: `garagemanager.db` (`DATABASE_VERSION = 1`), foreign key constrai
    - `time` (`TEXT NOT NULL`)
    - `description` (`TEXT NOT NULL`)
    - `status` (`TEXT NOT NULL` — `"En cours"` or `"Terminée"`)
+
+4. **`employees`**: name, phone, email, address, `role`, hire date, salary, `active`, `username` (`UNIQUE`), `password` (hash)
+5. **`parts`**: name, `sku` (`UNIQUE`), category, brand, description, `quantity` (`CHECK >= 0`), minimum, prices, supplier, location, date
+6. **`stock_movements`**: `part_id`, `employee_id`, `repair_id` (foreign keys, `ON DELETE SET NULL`), copied names, type, signed quantity, date, reason
 
 ### Seeded Data (`onCreate` -> `seedInitialData`)
 - **5 Clients & 8 Vehicles:**
@@ -193,7 +221,7 @@ mobile-dev-project/
 ├── app/
 │   ├── build.gradle.kts                                 # Module Gradle config (SDK 24/37, Java 11, deps)
 │   └── src/main/
-│       ├── AndroidManifest.xml                          # Declares all 9 activities, permissions, and app theme
+│       ├── AndroidManifest.xml                          # Declares all 16 activities, permissions, and app theme
 │       ├── java/com/emsi/garagemanager/
 │       │   ├── SplashActivity.java                      # 2s splash screen redirecting to LoginActivity
 │       │   ├── LoginActivity.java                       # Login form with admin/1234 validation
@@ -254,6 +282,8 @@ mobile-dev-project/
 - **No hard-coded text or colors:** Every UI string must be defined in `res/values/strings.xml` (`@string/...` or `getString(...)`) and every color in `res/values/colors.xml` (`@color/...` or `ContextCompat.getColor(...)`).
 - **UI Language:** All user-facing strings, titles, validation errors, and dialogs are in **French**.
 - **ActionBar:** Every activity uses the light ActionBar theme (`Theme.MaterialComponents.Light.DarkActionBar`) and sets a localized French title.
+- **Back arrow:** Every screen opened from `HomeActivity` calls `setDisplayHomeAsUpEnabled(true)` in `onCreate` and handles `android.R.id.home` in `onOptionsItemSelected`.
+- **UI style:** 16dp screen padding, 12dp between cards, buttons and fields at least 48dp high. Button colors: orange = main action, dark blue = secondary, red = delete, outlined = cancel/back.
 - **Required Header Comment:** Every Java file and every new/modified XML file must include this header at the top (placed immediately after `<?xml version="1.0" encoding="utf-8"?>` in XML files):
 
 Java template:
@@ -296,7 +326,7 @@ Status as of 2026-12-27, checked against the code. All course requirements are d
 
 | Requirement | Status | Notes / Implementing Files |
 | :--- | :---: | :--- |
-| Multiple activities & Intents | **DONE** | 9 activities wired with explicit `Intent`s and `putExtra` (`username`, `client_id`, `vehicle_id`, `repair_id`, etc.) |
+| Multiple activities & Intents | **DONE** | 16 activities wired with explicit `Intent`s and `putExtra` (`username`, `client_id`, `vehicle_id`, `repair_id`, etc.) |
 | `ListView` & `ArrayAdapter` | **DONE** | Used in `ClientListActivity`, `ClientDetailActivity`, and `RepairListActivity` (custom `RepairAdapter`) |
 | Menus & Dialogs | **DONE** | Options menus (`menu_home`, `menu_client_detail`, `menu_repair_list`), `PopupMenu` (`menu_repair_popup`), `AlertDialog`, `DatePickerDialog`, `TimePickerDialog` |
 | SQLite & full CRUD | **DONE** | `DatabaseHelper` has full CRUD (`clients`, `vehicles`, `repairs`), though in the UI vehicles can currently only be added and listed, and repairs cannot be edited |

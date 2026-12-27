@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : header_employee.xml
+ Description : En-tête du détail d'un employé : informations et activité.
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/GarageCard">
+
+        <TextView
+            android:id="@+id/tvEmployeeName"
+            style="@style/GarageTitle" />
+
+        <TextView
+            android:id="@+id/tvEmployeeInfo"
+            style="@style/GarageBody" />
+    </LinearLayout>
+
+    <TextView
+        style="@style/GarageLabel"
+        android:text="@string/label_activity" />
+
+    <TextView
+        android:id="@+id/tvHeaderEmpty"
+        style="@style/GarageEmpty"
+        android:text="@string/empty_activity" />
+
+</LinearLayout>

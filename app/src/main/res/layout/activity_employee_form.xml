@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : activity_employee_form.xml
+ Description : Formulaire d'ajout et de modification d'un employé.
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<!-- fitsSystemWindows : évite que le contenu passe sous la barre de titre (Android récent) -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout style="@style/GarageCard">
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_last_name" />
+
+            <EditText
+                android:id="@+id/etLastName"
+                style="@style/GarageField"
+                android:inputType="textPersonName" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_first_name" />
+
+            <EditText
+                android:id="@+id/etFirstName"
+                style="@style/GarageField"
+                android:inputType="textPersonName" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_role" />
+
+            <Spinner
+                android:id="@+id/spinnerRole"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:minHeight="48dp" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_phone" />
+
+            <EditText
+                android:id="@+id/etPhone"
+                style="@style/GarageField"
+                android:inputType="phone" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_email" />
+
+            <EditText
+                android:id="@+id/etEmail"
+                style="@style/GarageField"
+                android:inputType="textEmailAddress" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_address" />
+
+            <EditText
+                android:id="@+id/etAddress"
+                style="@style/GarageField" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_hire_date" />
+
+            <EditText
+                android:id="@+id/etHireDate"
+                style="@style/GarageField"
+                android:focusable="false"
+                android:hint="@string/hint_select_date"
+                android:inputType="none" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_salary" />
+
+            <EditText
+                android:id="@+id/etSalary"
+                style="@style/GarageField"
+                android:inputType="numberDecimal"
+                android:maxLength="10" />
+
+            <CheckBox
+                android:id="@+id/cbActive"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:checked="true"
+                android:minHeight="48dp"
+                android:text="@string/label_active" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_account" />
+
+            <EditText
+                android:id="@+id/etEmployeeUsername"
+                style="@style/GarageField" />
+
+            <TextView
+                style="@style/GarageLabel"
+                android:text="@string/label_account_password" />
+
+            <EditText
+                android:id="@+id/etEmployeePassword"
+                style="@style/GarageField"
+                android:hint="@string/hint_account_password"
+                android:inputType="textPassword" />
+
+            <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnSaveEmployee"
+                style="@style/GarageButton"
+                android:text="@string/btn_save" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</ScrollView>

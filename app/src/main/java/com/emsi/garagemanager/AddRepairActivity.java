@@ -11,6 +11,7 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Intent;
 import android.os.Bundle;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -23,6 +24,7 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.TimePicker;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -49,7 +51,15 @@ public class AddRepairActivity extends AppCompatActivity {
         setContentView(R.layout.activity_add_repair);
         setTitle(R.string.title_add_repair);
 
+        // Affiche la flèche de retour dans l'ActionBar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT)) {
+            return;
+        }
 
         long clientId = getIntent().getLongExtra("client_id", -1L);
         if (clientId <= 0) {
@@ -117,6 +127,16 @@ public class AddRepairActivity extends AppCompatActivity {
                 saveRepair();
             }
         });
+    }
+
+    // Flèche de retour : ferme l'écran et revient au précédent
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
     }
 
     @Override

@@ -17,7 +17,8 @@ import androidx.appcompat.app.AppCompatActivity;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private static final String VALID_USERNAME = "admin";
+    // Compte administrateur ; les autres comptes sont créés dans Employés
+    static final String VALID_USERNAME = "admin";
     private static final String VALID_PASSWORD = "1234";
 
     private EditText etUsername;
@@ -63,12 +64,26 @@ public class LoginActivity extends AppCompatActivity {
         }
 
         if (VALID_USERNAME.equals(username) && VALID_PASSWORD.equals(password)) {
-            Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
-            intent.putExtra("username", username);
-            startActivity(intent);
-            finish();
+            openHome(0, username, Employee.ROLE_ADMIN);
+            return;
+        }
+
+        // Sinon, on cherche un compte d'employé actif
+        DatabaseHelper dbHelper = new DatabaseHelper(this);
+        Employee employee = dbHelper.login(username, password);
+        dbHelper.close();
+        if (employee != null) {
+            openHome(employee.getId(), employee.getFullName(), employee.getRole());
         } else {
             Toast.makeText(this, R.string.error_invalid_credentials, Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void openHome(long employeeId, String name, String role) {
+        Session.open(this, employeeId, name, role);
+        Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
+        intent.putExtra("username", name);
+        startActivity(intent);
+        finish();
     }
 }

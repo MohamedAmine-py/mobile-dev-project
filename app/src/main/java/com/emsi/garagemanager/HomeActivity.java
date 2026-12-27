@@ -42,6 +42,10 @@ public class HomeActivity extends AppCompatActivity {
         setTitle(R.string.title_home);
 
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN, Employee.ROLE_MECHANIC,
+                Employee.ROLE_SELLER, Employee.ROLE_ASSISTANT)) {
+            return;
+        }
 
         TextView tvWelcome = findViewById(R.id.tvWelcome);
         tvCountToday = findViewById(R.id.tvCountToday);
@@ -63,6 +67,28 @@ public class HomeActivity extends AppCompatActivity {
                 startActivity(new Intent(HomeActivity.this, ClientListActivity.class));
             }
         });
+
+        Button btnStock = findViewById(R.id.btnStock);
+        Button btnEmployees = findViewById(R.id.btnEmployees);
+        btnStock.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(HomeActivity.this, StockActivity.class));
+            }
+        });
+        btnEmployees.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(HomeActivity.this, EmployeeListActivity.class));
+            }
+        });
+
+        // Chaque rôle voit seulement ses écrans (chaque écran vérifie aussi l'accès)
+        showFor(btnClients, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT);
+        showFor(btnRepairs, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT, Employee.ROLE_MECHANIC);
+        showFor(btnStock, Employee.ROLE_ADMIN, Employee.ROLE_SELLER, Employee.ROLE_MECHANIC);
+        showFor(btnEmployees, Employee.ROLE_ADMIN);
+        showFor(btnStatistics, Employee.ROLE_ADMIN);
 
         // Demande une seule fois à l'ouverture de l'écran (pas après une rotation)
         if (savedInstanceState == null) {
@@ -132,6 +158,10 @@ public class HomeActivity extends AppCompatActivity {
         }
     }
 
+    private void showFor(Button button, String... roles) {
+        button.setVisibility(Session.hasRole(this, roles) ? View.VISIBLE : View.GONE);
+    }
+
     private void updateCounters() {
         String today = DatabaseHelper.getTodayDate();
         int todayCount = dbHelper.countRepairsByDate(today);
@@ -177,6 +207,7 @@ public class HomeActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.dialog_confirm, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
+                        Session.close(HomeActivity.this);
                         Intent intent = new Intent(HomeActivity.this, LoginActivity.class);
                         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                         startActivity(intent);

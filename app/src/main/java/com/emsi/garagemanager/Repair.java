@@ -21,6 +21,7 @@ public class Repair {
     private String time;
     private String description;
     private String status;
+    private long mechanicId; // 0 = aucun mécanicien affecté
 
     public Repair(long id, long clientId, String vehicleLabel, String clientName,
                   String serviceType, String parts, String date, String time,
@@ -121,6 +122,14 @@ public class Repair {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public long getMechanicId() {
+        return mechanicId;
+    }
+
+    public void setMechanicId(long mechanicId) {
+        this.mechanicId = mechanicId;
     }
 
     @NonNull

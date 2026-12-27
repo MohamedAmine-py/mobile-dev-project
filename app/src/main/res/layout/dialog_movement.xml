@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : dialog_movement.xml
+ Description : Formulaire d'un mouvement de stock.
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            style="@style/GarageLabel"
+            android:text="@string/label_movement_type" />
+
+        <Spinner
+            android:id="@+id/spinnerMovementType"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:minHeight="48dp" />
+
+        <TextView
+            style="@style/GarageLabel"
+            android:text="@string/label_quantity" />
+
+        <EditText
+            android:id="@+id/etMovementQuantity"
+            style="@style/GarageField"
+            android:inputType="number"
+            android:maxLength="6"
+            android:hint="@string/hint_movement_quantity" />
+
+        <TextView
+            style="@style/GarageLabel"
+            android:text="@string/label_reason" />
+
+        <EditText
+            android:id="@+id/etMovementReason"
+            style="@style/GarageField"
+            android:hint="@string/hint_reason" />
+
+    </LinearLayout>
+
+</ScrollView>

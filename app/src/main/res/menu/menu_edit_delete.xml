@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : menu_edit_delete.xml
+ Description : Menu Modifier / Supprimer (détail d'une pièce ou d'un employé).
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_edit"
+        android:title="@string/menu_edit_repair"
+        app:showAsAction="never" />
+
+    <item
+        android:id="@+id/action_delete"
+        android:title="@string/menu_delete_repair"
+        app:showAsAction="never" />
+
+</menu>

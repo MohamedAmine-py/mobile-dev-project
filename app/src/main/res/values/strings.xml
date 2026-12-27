@@ -203,4 +203,134 @@
     <string name="section_by_service">Interventions par type de service</string>
     <string name="service_other">Autres</string>
     <string name="empty_statistics">Aucune intervention enregistrée : pas de statistiques à afficher</string>
+
+    <!-- Stock et employés -->
+    <string name="label_part_name">Nom de la pièce *</string>
+    <string name="label_part_sku">Référence (SKU) *</string>
+    <string name="label_part_category">Catégorie *</string>
+    <string name="label_part_brand">Marque</string>
+    <string name="label_part_description">Description</string>
+    <string name="label_part_quantity">Quantité initiale</string>
+    <string name="label_part_min">Quantité minimale</string>
+    <string name="label_part_buy">Prix d\'achat (DH)</string>
+    <string name="label_part_sell">Prix de vente (DH)</string>
+    <string name="label_part_supplier">Fournisseur</string>
+    <string name="label_part_location">Emplacement dans le garage</string>
+    <string name="label_last_name">Nom *</string>
+    <string name="label_first_name">Prénom *</string>
+    <string name="label_role">Poste</string>
+    <string name="label_phone">Téléphone *</string>
+    <string name="label_email">E-mail</string>
+    <string name="label_address">Adresse</string>
+    <string name="label_hire_date">Date de recrutement *</string>
+    <string name="label_salary">Salaire (DH)</string>
+    <string name="label_active">Employé actif</string>
+    <string name="label_account">Identifiant de connexion (facultatif)</string>
+    <string name="label_account_password">Mot de passe</string>
+    <string name="label_movement_type">Type de mouvement</string>
+    <string name="label_quantity">Quantité</string>
+    <string name="label_reason">Motif</string>
+    <string name="label_choose_part">Pièce (quantité disponible)</string>
+    <string name="title_stock">Stock</string>
+    <string name="title_stock_history">Historique du stock</string>
+    <string name="title_part_detail">Détails de la pièce</string>
+    <string name="title_add_part">Ajouter une pièce</string>
+    <string name="title_edit_part">Modifier la pièce</string>
+    <string name="title_employees">Employés</string>
+    <string name="title_employee_detail">Détails de l\'employé</string>
+    <string name="title_add_employee">Ajouter un employé</string>
+    <string name="title_edit_employee">Modifier l\'employé</string>
+    <string name="btn_add_part">Ajouter une pièce</string>
+    <string name="btn_new_movement">Nouveau mouvement</string>
+    <string name="label_history">Historique des mouvements</string>
+    <string name="label_activity">Activité récente</string>
+    <string name="empty_movements">Aucun mouvement enregistré</string>
+    <string name="empty_activity">Aucune activité enregistrée</string>
+    <string name="empty_parts">Aucune pièce trouvée</string>
+    <string name="empty_employees">Aucun employé trouvé</string>
+    <string name="hint_search_part">Rechercher par nom ou référence...</string>
+    <string name="hint_search_employee">Rechercher un employé...</string>
+    <string name="hint_part_category">Ex. Freinage</string>
+    <string name="hint_movement_quantity">Ajustement : saisir le nouveau stock total</string>
+    <string name="hint_reason">Ex. Livraison fournisseur</string>
+    <string name="hint_account_password">Vide = mot de passe inchangé</string>
+    <string name="filter_all_categories">Catégories</string>
+    <string name="filter_all_roles">Tous les postes</string>
+    <string name="stock_summary">Résumé du stock</string>
+    <string name="stock_info">Références : %1$d\nQuantité totale : %2$d\nRuptures : %3$d\nStocks faibles : %4$d</string>
+    <string name="stock_value">Valeur du stock : %1$.2f DH</string>
+    <string name="stock_last_movement">Dernière opération : %1$s</string>
+    <string name="part_line">%1$s • %2$s\n%3$.2f DH</string>
+    <string name="part_info">Référence : %1$s\nCatégorie : %2$s\nMarque : %3$s\nDescription : %4$s\nQuantité : %5$d (minimum : %6$d)\nPrix de vente : %7$.2f DH\nFournisseur : %8$s\nEmplacement : %9$s\nAjoutée le : %10$s</string>
+    <string name="part_buy_price">Prix d\'achat : %1$.2f DH</string>
+    <string name="badge_out">Rupture</string>
+    <string name="badge_low">Faible : %1$d</string>
+    <string name="badge_stock">Stock : %1$d</string>
+    <string name="movement_title">%1$s • %2$s</string>
+    <string name="movement_details">%1$s\n%2$s\nPar %3$s</string>
+    <string name="stock_alert_title">Stock faible</string>
+    <string name="stock_alert_message">Il reste %1$d × %2$s (minimum : %3$d). Pensez à commander.</string>
+    <string name="delete_part_title">Supprimer la pièce</string>
+    <string name="delete_part_message">Voulez-vous vraiment supprimer cette pièce ? Son historique sera conservé.</string>
+    <string name="delete_employee_title">Supprimer l\'employé</string>
+    <string name="delete_employee_message">Voulez-vous vraiment supprimer cet employé et son compte ? Ses interventions seront conservées sans mécanicien.</string>
+    <string name="msg_saved">Enregistré avec succès</string>
+    <string name="msg_deleted">Supprimé avec succès</string>
+    <string name="msg_movement_added">Stock mis à jour</string>
+    <string name="error_required">Ce champ est obligatoire</string>
+    <string name="error_sku_exists">Cette référence existe déjà</string>
+    <string name="error_username_exists">Cet identifiant est déjà utilisé</string>
+    <string name="error_invalid_email">Adresse e-mail invalide</string>
+    <string name="error_invalid_number">Nombre invalide</string>
+    <string name="error_password_short">4 caractères minimum</string>
+    <string name="error_password_without_username">Saisissez aussi un identifiant</string>
+    <string name="error_quantity">Saisissez une quantité supérieure à 0</string>
+    <string name="error_same_quantity">Le stock est déjà à cette quantité</string>
+    <string name="error_not_enough_stock">Quantité supérieure à la quantité disponible</string>
+    <string name="error_not_found">Élément introuvable</string>
+    <string name="error_access_denied">Accès non autorisé pour votre rôle</string>
+    <string name="employees_summary">Résumé du personnel</string>
+    <string name="employees_info">Total : %1$d\nMécaniciens : %2$d\nVendeurs : %3$d\nAssistants : %4$d\nActifs : %5$d\nInactifs : %6$d</string>
+    <string name="employee_line">%1$s\n%2$s</string>
+    <string name="employee_info">Poste : %1$s\nTéléphone : %2$s\nE-mail : %3$s\nAdresse : %4$s\nRecruté le : %5$s\nSalaire : %6$.2f DH\nStatut : %7$s\nCompte : %8$s</string>
+    <string name="employee_repairs_count">Interventions : %1$d, dont %2$d terminées</string>
+    <string name="employee_sales_count">Pièces vendues : %1$d</string>
+    <string name="employee_active">Actif</string>
+    <string name="employee_inactive">Inactif</string>
+    <string name="label_mechanic">Mécanicien</string>
+    <string name="label_stock_parts">Pièces du stock utilisées</string>
+    <string name="no_mechanic">Aucun mécanicien</string>
+    <string name="no_stock_part">Aucune pièce du stock</string>
+    <string name="repair_part_line">%1$d × %2$s</string>
+    <string name="btn_assign_mechanic">Affecter un mécanicien</string>
+    <string name="btn_use_part">Utiliser une pièce</string>
+    <string name="btn_return_part">Retourner une pièce</string>
+    <string name="error_no_mechanic">Aucun mécanicien actif : ajoutez-le dans Employés</string>
+    <string name="error_no_part">Aucune pièce disponible</string>
+    <string name="reason_initial_stock">Stock initial</string>
+    <string name="reason_repair">Intervention n°%1$d : %2$s</string>
+
+    <!-- Doivent rester identiques aux constantes de StockMovement et Employee -->
+    <string-array name="stock_sorts">
+        <item>Trier par nom</item>
+        <item>Trier par quantité</item>
+        <item>Trier par prix</item>
+    </string-array>
+    <string-array name="movement_types">
+        <item>Entrée</item>
+        <item>Vente</item>
+        <item>Sortie</item>
+        <item>Ajustement</item>
+        <item>Retour</item>
+    </string-array>
+    <string-array name="employee_roles">
+        <item>Mécanicien</item>
+        <item>Vendeur</item>
+        <item>Assistant</item>
+    </string-array>
+    <string-array name="employee_statuses">
+        <item>Tous les statuts</item>
+        <item>Actifs</item>
+        <item>Inactifs</item>
+    </string-array>
 </resources>

@@ -12,6 +12,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/background"
+    android:fillViewport="true"
     android:fitsSystemWindows="true"
     tools:context=".StatisticsActivity">
 
@@ -19,18 +20,18 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
+        android:clipToPadding="false"
         android:padding="16dp">
 
         <!-- Message affiché seulement s'il n'y a aucune intervention -->
         <TextView
             android:id="@+id/tvEmptyStats"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="40dp"
+            android:layout_height="match_parent"
             android:gravity="center"
             android:text="@string/empty_statistics"
-            android:textColor="@color/text_secondary"
-            android:textSize="15sp"
+            android:textColor="@color/text_empty"
+            android:textSize="16sp"
             android:visibility="gone" />
 
         <LinearLayout
@@ -43,6 +44,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_card"
+                android:elevation="2dp"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -50,8 +52,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_statistics"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -102,8 +104,9 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
+                android:layout_marginTop="12dp"
                 android:background="@drawable/bg_card"
+                android:elevation="2dp"
                 android:orientation="vertical"
                 android:padding="16dp">
 
@@ -111,8 +114,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/section_by_service"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp"
+                    android:textColor="@color/text_primary"
+                    android:textSize="18sp"
                     android:textStyle="bold" />
 
                 <TextView

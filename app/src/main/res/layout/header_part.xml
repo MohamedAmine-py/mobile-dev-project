@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : header_part.xml
+ Description : En-tête du détail d'une pièce : informations et boutons.
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <LinearLayout style="@style/GarageCard">
+
+        <TextView
+            android:id="@+id/tvPartName"
+            style="@style/GarageTitle" />
+
+        <TextView
+            android:id="@+id/tvPartInfo"
+            style="@style/GarageBody" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.AppCompatButton
+        android:id="@+id/btnNewMovement"
+        style="@style/GarageButton"
+        android:text="@string/btn_new_movement" />
+
+    <TextView
+        style="@style/GarageLabel"
+        android:text="@string/label_history" />
+
+    <TextView
+        android:id="@+id/tvHeaderEmpty"
+        style="@style/GarageEmpty"
+        android:text="@string/empty_movements" />
+
+</LinearLayout>

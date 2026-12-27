@@ -77,6 +77,41 @@
             android:exported="false"
             android:label="@string/title_statistics" />
 
+        <activity
+            android:name=".StockActivity"
+            android:exported="false"
+            android:label="@string/title_stock" />
+
+        <activity
+            android:name=".StockHistoryActivity"
+            android:exported="false"
+            android:label="@string/title_stock_history" />
+
+        <activity
+            android:name=".PartDetailActivity"
+            android:exported="false"
+            android:label="@string/title_part_detail" />
+
+        <activity
+            android:name=".PartFormActivity"
+            android:exported="false"
+            android:label="@string/title_add_part" />
+
+        <activity
+            android:name=".EmployeeListActivity"
+            android:exported="false"
+            android:label="@string/title_employees" />
+
+        <activity
+            android:name=".EmployeeDetailActivity"
+            android:exported="false"
+            android:label="@string/title_employee_detail" />
+
+        <activity
+            android:name=".EmployeeFormActivity"
+            android:exported="false"
+            android:label="@string/title_add_employee" />
+
     </application>
 
 </manifest>

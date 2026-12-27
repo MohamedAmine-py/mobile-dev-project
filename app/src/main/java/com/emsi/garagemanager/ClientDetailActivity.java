@@ -71,7 +71,15 @@ public class ClientDetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_client_detail);
         setTitle(R.string.title_client_detail);
 
+        // Affiche la flèche de retour dans l'ActionBar
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
+
         dbHelper = new DatabaseHelper(this);
+        if (!Session.checkAccess(this, Employee.ROLE_ADMIN, Employee.ROLE_ASSISTANT)) {
+            return;
+        }
 
         clientId = getIntent().getLongExtra("client_id", -1L);
         if (clientId <= 0) {
@@ -194,13 +202,19 @@ public class ClientDetailActivity extends AppCompatActivity {
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_client_detail, menu);
+        // Seul l'administrateur peut supprimer un client
+        menu.findItem(R.id.action_delete_client).setVisible(Session.isAdmin(this));
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
-        if (id == R.id.action_edit_client) {
+        if (id == android.R.id.home) {
+            // Flèche de retour : ferme l'écran et revient au précédent
+            finish();
+            return true;
+        } else if (id == R.id.action_edit_client) {
             showEditClientDialog();
             return true;
         } else if (id == R.id.action_delete_client) {

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+ Projet : GarageManager
+ Fichier : menu_stock.xml
+ Description : Menu de l'écran Stock (ajouter, historique).
+ Responsable(s) :
+ - Braitit Houssam
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/action_add_part"
+        android:icon="@drawable/ic_add"
+        android:title="@string/btn_add_part"
+        app:showAsAction="ifRoom" />
+
+    <item
+        android:id="@+id/action_stock_history"
+        android:icon="@drawable/ic_history"
+        android:title="@string/title_stock_history"
+        app:showAsAction="ifRoom" />
+
+</menu>

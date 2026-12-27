@@ -19,12 +19,14 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
+        android:clipToPadding="false"
         android:padding="16dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
+            android:elevation="2dp"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -42,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:textColor="@color/primary"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold"
                 tools:text="Youssef El Amrani" />
 
@@ -60,11 +62,12 @@
                 android:id="@+id/btnCallClient"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_button_secondary"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_button_primary"
+                android:minHeight="48dp"
                 android:text="@string/btn_call_client"
                 android:textAllCaps="false"
-                android:textColor="@color/primary"
+                android:textColor="@color/text_on_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -72,10 +75,10 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:text="@string/label_client_vehicles"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
         <TextView
@@ -83,10 +86,10 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="12dp"
             android:text="@string/hint_tap_vehicle_optional"
             android:textColor="@color/text_secondary"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <FrameLayout
             android:layout_width="match_parent"
@@ -99,16 +102,16 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:divider="@android:color/transparent"
-                android:dividerHeight="8dp" />
+                android:dividerHeight="12dp" />
 
             <TextView
                 android:id="@+id/tvEmptyVehicles"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
                 android:text="@string/empty_vehicles"
-                android:textColor="@color/text_secondary"
-                android:textSize="15sp"
+                android:textColor="@color/text_empty"
+                android:textSize="16sp"
                 android:visibility="gone" />
         </FrameLayout>
 
@@ -118,6 +121,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:background="@drawable/bg_button_primary"
+            android:minHeight="48dp"
             android:text="@string/btn_add_vehicle"
             android:textAllCaps="false"
             android:textColor="@color/text_on_primary"
@@ -128,8 +132,9 @@
             android:id="@+id/btnNewRepair"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_button"
+            android:minHeight="48dp"
             android:text="@string/btn_new_repair"
             android:textAllCaps="false"
             android:textColor="@color/text_on_accent"
